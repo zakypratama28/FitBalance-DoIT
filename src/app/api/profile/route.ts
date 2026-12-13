@@ -1,20 +1,13 @@
 import { hasActiveConsent } from "@/lib/consent";
 import { calculateAge } from "@/lib/date";
-import { buildPlan } from "@/lib/profile/plan";
-import {
-  getLatestScreening,
-  getProfile,
-  saveProfile,
-} from "@/lib/profile/store";
+import { getProfileContext } from "@/lib/profile/context";
+import { saveProfile } from "@/lib/profile/store";
 import { getRequestUser } from "@/lib/session";
 import { profileInputSchema } from "@/lib/validation/profile";
 
 async function payload(userId: string) {
-  const [profile, screening, consent] = await Promise.all([
-    getProfile(userId),
-    getLatestScreening(userId),
-    hasActiveConsent(userId),
-  ]);
+  const { profile, screening, consent, plan } =
+    await getProfileContext(userId);
 
   return {
     profile,
@@ -27,10 +20,7 @@ async function payload(userId: string) {
           createdAt: screening.createdAt,
         }
       : null,
-    plan:
-      profile && consent && screening
-        ? buildPlan(profile, screening.status)
-        : null,
+    plan,
   };
 }
 

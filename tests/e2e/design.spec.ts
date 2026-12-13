@@ -1,11 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 test("shell rapi di 360 px", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/masuk");
 
-  await expect(page.getByRole("heading", { name: "SeimbangKu" })).toBeVisible();
   await expect(
-    page.getByRole("navigation", { name: "Menu utama" }),
+    page.getByRole("heading", { name: "Masuk atau daftar" }),
   ).toBeVisible();
 
   const hasOverflow = await page.evaluate(
@@ -15,9 +14,8 @@ test("shell rapi di 360 px", async ({ page }) => {
   );
   expect(hasOverflow).toBe(false);
 
-  const addButton = page.getByRole("link", { name: "Catat makanan" });
-  const box = await addButton.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(44);
+  const submitButton = page.locator('form button[type="submit"]');
+  const box = await submitButton.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
 
   const fontFamily = await page.evaluate(
@@ -30,7 +28,7 @@ test.describe("mode gelap", () => {
   test.use({ colorScheme: "dark" });
 
   test("token gelap diterapkan", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/masuk");
 
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect

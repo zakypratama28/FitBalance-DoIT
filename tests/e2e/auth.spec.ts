@@ -12,7 +12,7 @@ test("daftar lewat halaman masuk lalu hapus akun", async ({ page }) => {
   await page.getByLabel("Kata sandi").fill(password);
   await page.getByRole("button", { name: "Buat akun" }).click();
 
-  await expect(page).toHaveURL("/", { timeout: 15_000 });
+  await expect(page).toHaveURL("/tujuan", { timeout: 15_000 });
 
   const session = await page.request.get("/api/auth/get-session");
   expect(await session.json()).toMatchObject({ user: { email } });
