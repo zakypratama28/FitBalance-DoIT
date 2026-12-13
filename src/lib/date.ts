@@ -73,3 +73,13 @@ export function calculateAge(
 
   return age;
 }
+
+export function formatDateInTimeZone(
+  now = new Date(),
+  timeZone = "Asia/Jakarta",
+) {
+  const today = todayInTimeZone(now, timeZone);
+  const month = String(today.month).padStart(2, "0");
+  const day = String(today.day).padStart(2, "0");
+  return `${today.year}-${month}-${day}`;
+}

@@ -4,6 +4,7 @@ import type {
   Goal,
   Sex,
 } from "@/lib/engine";
+import type { MealType } from "@/lib/diary/types";
 
 export const SEX_LABELS: Record<Sex, string> = {
   male: "Laki-laki",
@@ -29,4 +30,11 @@ export const BMI_CATEGORY_LABELS: Record<BmiCategory, string> = {
   overweight: "Berat badan lebih",
   obese_1: "Obesitas I",
   obese_2: "Obesitas II",
+};
+
+export const MEAL_LABELS: Record<MealType, string> = {
+  breakfast: "Sarapan",
+  lunch: "Makan siang",
+  snack: "Camilan",
+  dinner: "Makan malam",
 };

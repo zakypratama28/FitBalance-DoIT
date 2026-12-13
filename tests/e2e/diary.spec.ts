@@ -1,0 +1,74 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const PASSWORD = "rahasia-uji-123";
+let account: { email: string; password: string } | null = null;
+
+test.afterEach(async ({ page }) => {
+  if (account) {
+    await page.request.delete("/api/account", {
+      data: { password: account.password },
+    });
+    account = null;
+  }
+});
+
+async function signUp(page: Page) {
+  const email = `uji-diary-${Date.now()}@example.com`;
+  const response = await page.request.post("/api/auth/sign-up/email", {
+    data: { name: "Raka Diary", email, password: PASSWORD },
+  });
+  expect(response.ok()).toBe(true);
+  account = { email, password: PASSWORD };
+}
+
+test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
+  await signUp(page);
+
+  await page.goto("/tujuan");
+  await page.getByRole("button", { name: "Lanjut" }).click();
+  await page
+    .getByLabel(/Saya setuju data kesehatan/, { exact: false })
+    .check();
+  await page.getByRole("button", { name: "Lanjut" }).click();
+
+  await expect(page).toHaveURL(/\/data\?goal=lose$/, { timeout: 15_000 });
+  await page.getByLabel("Tanggal lahir", { exact: true }).fill("2001-01-01");
+  await page.getByLabel("Tinggi (cm)", { exact: true }).fill("170");
+  await page.getByLabel("Berat (kg)", { exact: true }).fill("70");
+  await page.getByRole("button", { name: "Hitung targetku" }).click();
+
+  await expect(page).toHaveURL(/\/target$/, { timeout: 20_000 });
+  await page.getByRole("link", { name: "Lanjut" }).click();
+  await expect(page).toHaveURL(/\/beranda$/);
+
+  await page.getByRole("link", { name: "Tambah Sarapan" }).click();
+  await expect(page).toHaveURL(/\/tambah\?meal=breakfast/);
+  await page.getByRole("link", { name: "Buat makanan sendiri" }).click();
+
+  await expect(page).toHaveURL(/\/makanan\/baru/);
+  await page.getByLabel("Nama makanan", { exact: true }).fill("Bubur E2E PALSU");
+  await page.getByLabel("Kalori / 100 g", { exact: true }).fill("100");
+  await page.getByLabel("Protein (g)", { exact: true }).fill("2");
+  await page.getByLabel("Lemak (g)", { exact: true }).fill("1");
+  await page.getByLabel("Karbo (g)", { exact: true }).fill("20");
+  await page.getByLabel("Nama porsi", { exact: true }).fill("1 mangkuk");
+  await page.getByLabel("Gram", { exact: true }).fill("200");
+  await page.getByRole("button", { name: "Simpan dan atur porsi" }).click();
+
+  await expect(page).toHaveURL(/\/porsi\//, { timeout: 20_000 });
+  await expect(
+    page.getByRole("heading", { name: "Bubur E2E PALSU" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Sumber: data kamu sendiri, belum diverifikasi."),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Tambah ke sarapan" }).click();
+
+  await expect(page).toHaveURL(/\/beranda$/, { timeout: 20_000 });
+  await expect(page.getByText("Bubur E2E PALSU")).toBeVisible();
+
+  const diary = await (await page.request.get("/api/diary")).json();
+  expect(diary.totals.kcal).toBe(200);
+  expect(diary.meals[0].items[0].nameSnapshot).toBe("Bubur E2E PALSU");
+});

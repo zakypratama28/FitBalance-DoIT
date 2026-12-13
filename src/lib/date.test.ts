@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateAge,
+  formatDateInTimeZone,
   isValidIsoDate,
   isValidTimeZone,
   parseIsoDate,
@@ -47,5 +48,13 @@ describe("isValidTimeZone", () => {
     expect(isValidTimeZone("Asia/Jakarta")).toBe(true);
     expect(isValidTimeZone("Asia/Makassar")).toBe(true);
     expect(isValidTimeZone("Bukan/Zona")).toBe(false);
+  });
+});
+
+describe("formatDateInTimeZone", () => {
+  it("mengikuti pergantian hari setempat", () => {
+    const lateUtc = new Date("2026-12-12T17:30:00Z");
+    expect(formatDateInTimeZone(lateUtc, "Asia/Jakarta")).toBe("2026-12-13");
+    expect(formatDateInTimeZone(lateUtc, "UTC")).toBe("2026-12-12");
   });
 });

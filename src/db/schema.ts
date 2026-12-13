@@ -6,11 +6,13 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { MealType } from "@/lib/diary/types";
 import type { ActivityLevel, Goal, Sex } from "@/lib/engine/types";
 import type { SafetyFlag, SafetyStatus } from "@/lib/safety/types";
 
@@ -209,5 +211,70 @@ export const foodPortions = pgTable(
       table.foodId,
       table.label,
     ),
+  ],
+);
+
+export const foodLogs = pgTable(
+  "food_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    mealType: text("meal_type").$type<MealType>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("food_logs_user_date_meal_idx").on(
+      table.userId,
+      table.date,
+      table.mealType,
+    ),
+  ],
+);
+
+export const foodLogItems = pgTable(
+  "food_log_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    logId: uuid("log_id")
+      .notNull()
+      .references(() => foodLogs.id, { onDelete: "cascade" }),
+    foodId: uuid("food_id").references(() => foods.id, {
+      onDelete: "set null",
+    }),
+    nameSnapshot: text("name_snapshot").notNull(),
+    grams: doublePrecision("grams").notNull(),
+    kcalSnapshot: doublePrecision("kcal_snapshot").notNull(),
+    proteinSnapshot: doublePrecision("protein_snapshot").notNull(),
+    fatSnapshot: doublePrecision("fat_snapshot").notNull(),
+    carbSnapshot: doublePrecision("carb_snapshot").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("food_log_items_log_id_idx").on(table.logId)],
+);
+
+export const dailyTargets = pgTable(
+  "daily_targets",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    kcal: integer("kcal").notNull(),
+    proteinG: integer("protein_g").notNull(),
+    fatG: integer("fat_g").notNull(),
+    carbG: integer("carb_g").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.date] }),
   ],
 );
