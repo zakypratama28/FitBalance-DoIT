@@ -1,0 +1,58 @@
+export type Sex = "male" | "female";
+
+export type ActivityLevel =
+  | "sedentary"
+  | "light"
+  | "moderate"
+  | "active"
+  | "very_active";
+
+export type BmiCategory =
+  | "underweight"
+  | "normal"
+  | "overweight"
+  | "obese_1"
+  | "obese_2";
+
+export type Goal = "lose" | "maintain";
+
+export type DeficitMode = "gentle" | "standard";
+
+export type TargetMode = "deficit" | "maintain";
+
+export type BmrInput = {
+  sex: Sex;
+  weightKg: number;
+  heightCm: number;
+  age: number;
+};
+
+export type TargetInput = {
+  tdee: number;
+  bmi: number;
+  sex: Sex;
+  goal: Goal;
+  deficit?: DeficitMode;
+};
+
+export type TargetResult = {
+  kcal: number;
+  mode: TargetMode;
+  requestedDeficitKcal: number;
+  deficitKcal: number;
+  limitedByNormalBmi: boolean;
+  limitedByFloor: boolean;
+  underweightNoDeficit: boolean;
+};
+
+export type MacroRatios = {
+  protein: number;
+  fat: number;
+  carbs: number;
+};
+
+export type Macros = {
+  proteinG: number;
+  fatG: number;
+  carbG: number;
+};
