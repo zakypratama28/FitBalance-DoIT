@@ -11,6 +11,12 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
+FROM base AS migrator
+COPY --from=deps /app/node_modules ./node_modules
+COPY drizzle ./drizzle
+COPY scripts/docker-start.mjs ./scripts/docker-start.mjs
+CMD ["node", "scripts/docker-start.mjs"]
+
 FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000

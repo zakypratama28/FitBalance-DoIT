@@ -50,4 +50,6 @@ docker compose up --build
 curl http://localhost:3000/api/health
 ```
 
+Compose menjalankan layanan `migrate` sebelum aplikasi, jadi migrasi database otomatis pada stack Docker.
+
 Port 5434, 5433, dan 3000 harus kosong.

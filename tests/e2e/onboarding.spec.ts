@@ -71,7 +71,7 @@ test("alur onboarding sampai beranda dan cabut consent", async ({ page }) => {
   await page.getByRole("link", { name: "Lanjut" }).click();
   await expect(page).toHaveURL(/\/beranda$/);
   await expect(
-    page.getByRole("heading", { name: "Halo, Raka" }),
+    page.getByRole("heading", { name: "Selamat datang, Raka" }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Buka profil" }).click();

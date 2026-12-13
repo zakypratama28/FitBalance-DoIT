@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav } from "@/components/bottom-nav";
+import { CalorieBowlCard } from "@/components/calorie-bowl-card";
+import { MacroTile } from "@/components/macro-tile";
+import { MealRow } from "@/components/meal-row";
 import { SafetyNotice } from "@/components/safety-notice";
 import { formatDateInTimeZone } from "@/lib/date";
 import { getDiary, getOrCreateDailyTarget } from "@/lib/diary/store";
 import { sumMeals } from "@/lib/diary/totals";
-import { formatKcal } from "@/lib/format";
-import { MEAL_LABELS } from "@/lib/labels";
 import { getProfileContext } from "@/lib/profile/context";
 import { getSessionUser } from "@/lib/session";
 
@@ -18,15 +19,15 @@ export default async function BerandaPage() {
   if (!context.profile) redirect("/tujuan");
 
   const date = formatDateInTimeZone(new Date(), context.profile.timezone);
-  const [target, meals] = context.consent
-    ? await Promise.all([
-        getOrCreateDailyTarget(user.id, date),
-        getDiary(user.id, date),
-      ])
-    : [null, []];
+  const target =
+    context.consent && context.plan
+      ? await getOrCreateDailyTarget(user.id, date)
+      : null;
+  const meals = context.consent ? await getDiary(user.id, date) : [];
 
   const totals = sumMeals(meals);
   const remaining = target ? target.kcal - totals.kcal : null;
+  const empty = meals.every((meal) => meal.items.length === 0);
   const initial = user.name.trim().charAt(0).toUpperCase() || "?";
   const firstName = user.name.trim().split(/\s+/)[0];
   const dateLabel = new Intl.DateTimeFormat("id-ID", {
@@ -42,10 +43,10 @@ export default async function BerandaPage() {
         <header className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[13px] font-medium text-muted-foreground">
-              {dateLabel}
+              {empty ? "Hari pertamamu" : dateLabel}
             </p>
             <h1 className="mt-0.5 text-[22px] font-extrabold tracking-tight">
-              Halo, {firstName}
+              {empty ? `Selamat datang, ${firstName}` : `Halo, ${firstName}`}
             </h1>
           </div>
           <Link
@@ -57,44 +58,13 @@ export default async function BerandaPage() {
           </Link>
         </header>
 
-        {target ? (
-          <section className="flex flex-col gap-3.5 rounded-[28px] bg-hero p-5 text-white">
-            <div>
-              <p className="text-[13px] font-semibold text-[#b8cfc2]">
-                Sisa hari ini
-              </p>
-              <p className="mt-1 text-[54px] leading-none font-extrabold tracking-[-1.5px] text-accent">
-                {formatKcal(remaining ?? 0)}
-              </p>
-              <p className="mt-1 text-[13px] text-[#b8cfc2]">
-                {remaining !== null && remaining < 0
-                  ? "kkal, lewat sedikit. Lanjut besok, ya."
-                  : "kkal, masih ada ruang"}
-              </p>
-            </div>
-            <div className="flex items-center justify-between rounded-[16px] bg-[#1f4d3c] px-3.5 py-2.5 text-xs text-[#b8cfc2]">
-              <div>
-                Target
-                <div className="text-base font-bold text-white">
-                  {formatKcal(target.kcal)}
-                </div>
-              </div>
-              <div aria-hidden>−</div>
-              <div>
-                Masuk
-                <div className="text-base font-bold text-white">
-                  {formatKcal(totals.kcal)}
-                </div>
-              </div>
-              <div aria-hidden>=</div>
-              <div>
-                Sisa
-                <div className="text-base font-bold text-accent">
-                  {formatKcal(remaining ?? 0)}
-                </div>
-              </div>
-            </div>
-          </section>
+        {target && remaining !== null ? (
+          <CalorieBowlCard
+            targetKcal={target.kcal}
+            consumedKcal={totals.kcal}
+            remainingKcal={remaining}
+            empty={empty}
+          />
         ) : (
           <SafetyNotice>
             {context.consent
@@ -103,45 +73,41 @@ export default async function BerandaPage() {
           </SafetyNotice>
         )}
 
-        <div className="rounded-[22px] bg-card px-4">
-          {meals.map((meal) => {
-            const summary =
-              meal.items.length > 0
-                ? meal.items.map((item) => item.nameSnapshot).join(", ")
-                : "Belum dicatat";
+        {target ? (
+          <div className="grid grid-cols-3 gap-2.5">
+            <MacroTile
+              label="Protein"
+              usedG={totals.proteinG}
+              targetG={target.proteinG}
+              colorClass="bg-primary"
+            />
+            <MacroTile
+              label="Karbo"
+              usedG={totals.carbG}
+              targetG={target.carbG}
+              colorClass="bg-[#6e9f2b]"
+            />
+            <MacroTile
+              label="Lemak"
+              usedG={totals.fatG}
+              targetG={target.fatG}
+              colorClass="bg-warning"
+            />
+          </div>
+        ) : null}
 
-            return (
-              <div
-                key={meal.mealType}
-                className="flex min-h-14 items-center justify-between gap-3 border-b border-border last:border-b-0"
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-bold">
-                    {MEAL_LABELS[meal.mealType]}
-                  </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {summary}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {target ? (
-                    <span className="text-sm font-bold">
-                      {formatKcal(meal.totals.kcal)}
-                    </span>
-                  ) : null}
-                  {context.consent ? (
-                    <Link
-                      href={`/tambah?meal=${meal.mealType}&date=${date}`}
-                      aria-label={`Tambah ${MEAL_LABELS[meal.mealType]}`}
-                      className="flex size-11 items-center justify-center rounded-[14px] bg-muted text-[22px] font-semibold"
-                    >
-                      +
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+        <div className="rounded-[22px] bg-card px-4">
+          {meals.map((meal) => (
+            <MealRow
+              key={meal.mealType}
+              mealType={meal.mealType}
+              itemNames={meal.items.map((item) => item.nameSnapshot)}
+              kcal={meal.totals.kcal}
+              addHref={`/tambah?meal=${meal.mealType}&date=${date}`}
+              showNumbers={Boolean(target)}
+              canAdd={context.consent}
+            />
+          ))}
         </div>
 
         <div className="rounded-[22px] bg-card px-4 text-sm font-semibold">
