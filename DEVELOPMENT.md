@@ -38,7 +38,7 @@ npm run db:generate   # setelah tabel ditambahkan di src/db/schema.ts
 npm run db:migrate
 ```
 
-- Aplikasi: `postgres://seimbangku:seimbangku@localhost:5432/seimbangku`
+- Aplikasi: `postgres://seimbangku:seimbangku@localhost:5434/seimbangku`
 - Database uji: `localhost:5433/seimbangku_test`
 - `npm test` menjalankan unit test tanpa database.
 - `npm run test:integration` memakai `TEST_DATABASE_URL` dan butuh `docker compose up -d db-test`.
@@ -50,4 +50,4 @@ docker compose up --build
 curl http://localhost:3000/api/health
 ```
 
-Port 5432, 5433, dan 3000 harus kosong.
+Port 5434, 5433, dan 3000 harus kosong.

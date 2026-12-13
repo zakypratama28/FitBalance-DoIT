@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: seimbangku
       POSTGRES_DB: seimbangku
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -40,6 +40,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://seimbangku:seimbangku@db:5432/seimbangku
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-change-me-min-32-characters}
+      BETTER_AUTH_URL: http://localhost:3000
     ports:
       - "3000:3000"
     healthcheck:
