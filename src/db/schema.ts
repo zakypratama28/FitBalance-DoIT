@@ -165,3 +165,49 @@ export const safetyScreenings = pgTable(
     ),
   ],
 );
+
+export const foods = pgTable(
+  "foods",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    slug: text("slug").unique(),
+    name: text("name").notNull(),
+    aliases: text("aliases").array().notNull(),
+    kcal100g: doublePrecision("kcal_100g").notNull(),
+    protein100g: doublePrecision("protein_100g").notNull(),
+    fat100g: doublePrecision("fat_100g").notNull(),
+    carb100g: doublePrecision("carb_100g").notNull(),
+    fiber100g: doublePrecision("fiber_100g"),
+    sugar100g: doublePrecision("sugar_100g"),
+    sodiumMg100g: doublePrecision("sodium_mg_100g"),
+    tags: text("tags").array().notNull(),
+    source: text("source").notNull(),
+    sourceRef: text("source_ref").notNull(),
+    verified: boolean("verified").default(false).notNull(),
+    ownerId: text("owner_id").references(() => user.id, {
+      onDelete: "cascade",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("foods_owner_id_idx").on(table.ownerId)],
+);
+
+export const foodPortions = pgTable(
+  "food_portions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    foodId: uuid("food_id")
+      .notNull()
+      .references(() => foods.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    grams: doublePrecision("grams").notNull(),
+  },
+  (table) => [
+    uniqueIndex("food_portions_food_label_idx").on(
+      table.foodId,
+      table.label,
+    ),
+  ],
+);

@@ -15,6 +15,13 @@
       "when": 1797181024693,
       "tag": "0001_flippant_shockwave",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797182502324,
+      "tag": "0002_lovely_baron_strucker",
+      "breakpoints": true
     }
   ]
 }

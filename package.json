@@ -16,7 +16,8 @@
     "test:integration": "vitest run tests",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:import-foods": "tsx scripts/import-foods.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
@@ -38,11 +39,13 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "csv-parse": "^7.0.3",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "vite": "~6.4.6",
     "vitest": "4.1.12"
