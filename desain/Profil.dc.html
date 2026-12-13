@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Profil dan privasi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}a{color:#12372A;text-decoration:none}a:hover{color:#0B241B}input{width:24px;height:24px;accent-color:#12372A;margin:0;flex:none}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:20px;background:#F3F6EE;color:#10241B;font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Kembali" style="width:46px;height:46px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:20px;font-weight:800">Profil</h1>
+  </div>
+  <div style="background:#12372A;color:#FFFFFF;border-radius:28px;padding:18px;display:flex;gap:14px;align-items:center">
+    <div style="width:60px;height:60px;border-radius:20px;background:#CDF463;color:#10241B;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800">R</div>
+    <div><div style="font-size:18px;font-weight:800">Raka</div><div style="font-size:13px;color:#B8CFC2">25 th · 170 cm · 70 kg</div></div>
+  </div>
+  <div style="background:#FFFFFF;border-radius:22px;padding:4px 16px;font-size:14px;font-weight:600">
+    <label style="display:flex;justify-content:space-between;align-items:center;min-height:58px;border-bottom:1px solid #E3EADB">Mode tanpa angka<input type="checkbox"></label>
+    <a href="Pengingat.dc.html" style="display:flex;justify-content:space-between;align-items:center;min-height:58px;border-bottom:1px solid #E3EADB;color:#10241B">Pengingat dan Google Kalender<span aria-hidden="true">→</span></a>
+    <label style="display:flex;justify-content:space-between;align-items:center;min-height:58px">Mode gelap<input type="checkbox"></label>
+  </div>
+  <h2 style="margin:4px 0 0;font-size:15px;font-weight:800">Data dan privasi</h2>
+  <div style="background:#FFFFFF;border-radius:22px;padding:4px 16px;font-size:14px;font-weight:600">
+    <button style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:58px;border:0;border-bottom:1px solid #E3EADB;background:none;padding:0;font:inherit;color:#10241B">Izin data kesehatan<span style="color:#4D5F55;font-size:13px">Disetujui</span></button>
+    <button style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:58px;border:0;border-bottom:1px solid #E3EADB;background:none;padding:0;font:inherit;color:#10241B">Ekspor data saya<span aria-hidden="true">→</span></button>
+    <button style="display:flex;justify-content:space-between;align-items:center;width:100%;min-height:58px;border:0;background:none;padding:0;font:inherit;color:#9B3412">Hapus akun<span aria-hidden="true">→</span></button>
+  </div>
+  <p style="margin:0;font-size:12px;line-height:1.5;color:#4D5F55">Aplikasi ini alat bantu edukasi, bukan pengganti dokter atau ahli gizi.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

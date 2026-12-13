@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Beranda mode gelap</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}a{color:#EAF3E4;text-decoration:none}a:hover{color:#FFFFFF}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#0C1813;color:#EAF3E4;font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="flex:1;display:flex;flex-direction:column;gap:12px;padding:20px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:13px;color:#9DB5A8;font-weight:500">Sabtu, 12 Desember</div>
+        <h1 style="margin:2px 0 0;font-size:22px;font-weight:800">Halo, Raka</h1>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="Pengingat.dc.html" aria-label="Buka pengingat" style="width:46px;height:46px;border-radius:16px;background:#142620;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"></path></svg></a>
+        <a href="Profil.dc.html" aria-label="Buka profil" style="width:46px;height:46px;border-radius:16px;background:#CDF463;color:#10241B;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px">R</a>
+      </div>
+    </div>
+    <div style="background:#163127;border:1px solid #25493A;border-radius:28px;padding:22px 20px;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:13px;color:#9DB5A8;font-weight:600">Sisa hari ini</div>
+        <div style="font-size:54px;line-height:1.05;font-weight:800;letter-spacing:-1.5px;color:#CDF463">560</div>
+        <div style="font-size:13px;color:#9DB5A8">1.198 dari 1.758 kkal</div>
+      </div>
+      <svg width="140" height="94" viewBox="0 0 150 100" role="img" aria-label="Mangkuk terisi 68 persen dari target">
+        <defs><clipPath id="bowld"><path d="M8 26 H142 C142 66 113 96 75 96 C37 96 8 66 8 26 Z"></path></clipPath></defs>
+        <g clip-path="url(#bowld)">
+          <rect x="0" y="26" width="150" height="70" fill="#25493A"></rect>
+          <path d="M0 44 C25 36 45 52 75 44 C105 36 125 52 150 44 V100 H0 Z" fill="#CDF463"></path>
+        </g>
+        <path d="M4 26 H146" stroke="#EAF3E4" stroke-width="4" stroke-linecap="round"></path>
+      </svg>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px;color:#9DB5A8">
+      <div style="background:#142620;border-radius:18px;padding:12px">Protein<div style="font-size:17px;font-weight:800;color:#EAF3E4">54<span style="font-size:12px;font-weight:500;color:#9DB5A8">/88 g</span></div></div>
+      <div style="background:#142620;border-radius:18px;padding:12px">Karbo<div style="font-size:17px;font-weight:800;color:#EAF3E4">156<span style="font-size:12px;font-weight:500;color:#9DB5A8">/220 g</span></div></div>
+      <div style="background:#142620;border-radius:18px;padding:12px">Lemak<div style="font-size:17px;font-weight:800;color:#EAF3E4">40<span style="font-size:12px;font-weight:500;color:#9DB5A8">/59 g</span></div></div>
+    </div>
+    <a href="Saran.dc.html" style="display:flex;align-items:center;justify-content:space-between;background:#CDF463;color:#10241B;border-radius:18px;padding:0 16px;height:52px;font-size:14px;font-weight:700"><span>Sisa 560 kkal, mau makan apa?</span><span aria-hidden="true">→</span></a>
+    <div style="background:#142620;border-radius:22px;padding:4px 14px;font-size:14px;font-weight:700">
+      <div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #25493A"><span>Sarapan</span><span>420</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #25493A"><span>Makan siang</span><span>610</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:56px;border-bottom:1px solid #25493A"><span>Camilan</span><span>168</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;height:56px"><span>Makan malam</span><a href="Tambah.dc.html" aria-label="Tambah makan malam" style="width:44px;height:44px;border-radius:14px;background:#25493A;display:flex;align-items:center;justify-content:center;font-size:22px">+</a></div>
+    </div>
+  </div>
+  <nav aria-label="Menu utama" style="height:76px;background:#142620;border-radius:24px 24px 0 0;display:flex;justify-content:space-around;align-items:center;font-size:11px;font-weight:700">
+    <a href="Gelap.dc.html" style="width:64px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#CDF463"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"></path></svg>Beranda</a>
+    <a href="Saran.dc.html" style="width:64px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#9DB5A8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16a8 8 0 01-16 0zM9 8c-2-2 2-3 0-5M15 8c-2-2 2-3 0-5"></path></svg>Saran</a>
+    <a href="Tambah.dc.html" aria-label="Catat makanan" style="width:58px;height:58px;border-radius:20px;background:#CDF463;color:#10241B;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    <a href="Gerak.dc.html" style="width:64px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#9DB5A8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg>Gerak</a>
+    <a href="Progres.dc.html" style="width:64px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#9DB5A8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-11"></path></svg>Progres</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

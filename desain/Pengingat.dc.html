@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pengingat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}a{color:#12372A;text-decoration:none}a:hover{color:#0B241B}input[type=time]{height:44px;box-sizing:border-box;width:132px;border:2px solid #D5DECB;border-radius:14px;padding:0 8px;font-family:inherit;font-size:14px;font-weight:700;background:#FFFFFF;color:#10241B}input[type=checkbox]{width:24px;height:24px;accent-color:#12372A;margin:0;flex:none}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:20px;background:#F3F6EE;color:#10241B;font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Kembali" style="width:46px;height:46px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:20px;font-weight:800">Pengingat</h1>
+  </div>
+  <p style="margin:0;font-size:13px;line-height:1.5;color:#4D5F55">Pilih jamnya. Waktu mengikuti WIB (Asia/Jakarta).</p>
+  <div style="background:#FFFFFF;border-radius:22px;padding:4px 14px">
+    <sc-for list="{{ items }}" as="r" hint-placeholder-count="4">
+      <div style="display:flex;align-items:center;gap:12px;min-height:72px;border-bottom:1px solid #E3EADB">
+        <div style="flex:1"><div style="font-size:14px;font-weight:700">{{ r.name }}</div><div style="font-size:12px;color:#4D5F55">{{ r.repeat }}</div></div>
+        <input type="time" value="{{ r.time }}" onChange="{{ r.setTime }}" aria-label="Jam {{ r.name }}">
+        <input type="checkbox" checked="{{ r.on }}" onChange="{{ r.toggle }}" aria-label="Aktifkan {{ r.name }}">
+      </div>
+    </sc-for>
+  </div>
+  <div style="background:#12372A;color:#FFFFFF;border-radius:28px;padding:20px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#CDF463" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"></path></svg>
+      <div><div style="font-size:17px;font-weight:800">Google Kalender</div><div style="font-size:12px;color:#B8CFC2">Belum terhubung</div></div>
+    </div>
+    <div style="font-size:13px;line-height:1.5;color:#B8CFC2">Pengingat berulang masuk ke kalender khusus bernama SeimbangKu.</div>
+    <a href="Hubungkan.dc.html" style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:16px;background:#CDF463;color:#10241B;font-size:15px;font-weight:800">Hubungkan</a>
+  </div>
+  <button style="min-height:52px;border:2px dashed #12372A;border-radius:18px;background:transparent;color:#10241B;font:inherit;font-size:14px;font-weight:700">Unduh file kalender (.ics) saja</button>
+  <p style="margin:0;font-size:12px;line-height:1.5;color:#4D5F55">File .ics tidak perlu menghubungkan akun, tapi perubahan jam tidak ikut otomatis.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+var self = this;
+var saved = (this.state && this.state.saved) || {};
+var base = [
+['Sarapan','Setiap hari','07:00',true],
+['Makan siang','Setiap hari','12:00',true],
+['Makan malam','Setiap hari','18:30',true],
+['Timbang berat','Tiap Senin','06:30',false]
+];
+function patch(name, key, value) {
+var next = Object.assign({}, saved);
+next[name] = Object.assign({}, next[name]);
+next[name][key] = value;
+self.setState({ saved: next });
+}
+return { items: base.map(function (b) {
+var s = saved[b[0]] || {};
+var on = s.on === undefined ? b[3] : s.on;
+return { name:b[0], repeat:b[1], time: s.time || b[2], on: on,
+setTime: function (e) { patch(b[0], 'time', e.target.value); },
+toggle: function () { patch(b[0], 'on', !on); } };
+}) };
+}
+}
+</script>
+</body>
+</html>

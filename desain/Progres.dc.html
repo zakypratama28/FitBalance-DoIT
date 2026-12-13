@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Progres</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}a{color:#12372A;text-decoration:none}a:hover{color:#0B241B}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:20px;background:#F3F6EE;color:#10241B;font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Kembali" style="width:46px;height:46px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 style="margin:0;font-size:20px;font-weight:800">Progresmu</h1>
+  </div>
+  <div style="background:#FFFFFF;border-radius:28px;padding:20px">
+    <div style="font-size:13px;color:#4D5F55;font-weight:600">Berat, rata-rata 7 hari</div>
+    <div style="font-size:46px;font-weight:800;letter-spacing:-1px">70,2 <span style="font-size:16px;font-weight:500;color:#4D5F55">kg</span></div>
+    <div style="display:inline-block;background:#CDF463;border-radius:10px;padding:5px 10px;font-size:12px;font-weight:800">Turun 2,2 kg dalam 8 minggu</div>
+    <svg width="310" height="150" viewBox="0 0 310 150" role="img" aria-label="Grafik berat badan turun bertahap dari 72,4 ke 70,2 kilogram" style="display:block;margin-top:14px">
+      <path d="M0 30 H310 M0 75 H310 M0 120 H310" stroke="#E3EADB" stroke-width="1"></path>
+      <path d="M6 30 C30 24 40 52 66 48 C92 44 100 62 128 66 C156 70 160 58 188 80 C216 102 232 84 254 98 C276 112 288 104 304 116 V150 H6 Z" fill="#EAF6C6"></path>
+      <path d="M6 30 C30 24 40 52 66 48 C92 44 100 62 128 66 C156 70 160 58 188 80 C216 102 232 84 254 98 C276 112 288 104 304 116" fill="none" stroke="#12372A" stroke-width="4" stroke-linecap="round"></path>
+      <circle cx="304" cy="116" r="6" fill="#12372A"></circle>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#4D5F55"><span>Awal 72,4</span><span>Tujuan 67,0</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="background:#12372A;color:#FFFFFF;border-radius:22px;padding:16px"><div style="font-size:30px;font-weight:800;color:#CDF463">7/7</div><div style="font-size:12px;color:#B8CFC2">hari tercatat minggu ini</div></div>
+    <div style="background:#FFFFFF;border-radius:22px;padding:16px"><div style="font-size:30px;font-weight:800">1.742</div><div style="font-size:12px;color:#4D5F55">kkal rata-rata harian</div></div>
+  </div>
+  <div style="background:#FFFFFF;border-radius:22px;padding:16px;font-size:13px;line-height:1.55">Berat harian naik turun itu wajar. Yang dilihat adalah tren beberapa minggu.</div>
+  <div style="flex:1"></div>
+  <button style="height:56px;border:0;border-radius:18px;background:#12372A;color:#FFFFFF;font:inherit;font-size:16px;font-weight:700">Catat berat hari ini</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

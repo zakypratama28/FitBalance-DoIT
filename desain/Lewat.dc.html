@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Lewat target</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0}a{color:#12372A;text-decoration:none}a:hover{color:#0B241B}</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;padding:20px;background:#F3F6EE;color:#10241B;font-family:'Plus Jakarta Sans',sans-serif;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="Main.dc.html" aria-label="Kembali" style="width:46px;height:46px;border-radius:16px;background:#FFFFFF;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="font-size:13px;color:#4D5F55;font-weight:600">Ringkasan hari ini</div>
+  </div>
+  <div style="background:#FFD9BC;border-radius:28px;padding:22px 20px;display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:13px;font-weight:700">2.058 dari 1.758 kkal</div>
+    <h1 style="margin:0;font-size:28px;line-height:1.2;font-weight:800">Lewat 300 kkal hari ini</h1>
+    <p style="margin:0;font-size:14px;line-height:1.55">Satu hari tidak menentukan hasil. Besok kembali ke target biasa, tidak perlu dikurangi.</p>
+  </div>
+  <div style="background:#FFFFFF;border-radius:22px;padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:700">Rata-rata 7 hari</div><div style="font-size:20px;font-weight:800">1.742 <span style="font-size:12px;font-weight:500;color:#4D5F55">kkal</span></div></div>
+    <svg width="314" height="120" viewBox="0 0 314 120" role="img" aria-label="Grafik kalori tujuh hari, rata-rata masih di sekitar target" style="display:block;margin-top:12px">
+      <g fill="#12372A">
+        <rect x="6" y="24" width="28" height="96" rx="8"></rect><rect x="51" y="17" width="28" height="103" rx="8"></rect><rect x="96" y="22" width="28" height="98" rx="8"></rect><rect x="141" y="26" width="28" height="94" rx="8"></rect><rect x="186" y="19" width="28" height="101" rx="8"></rect><rect x="231" y="35" width="28" height="85" rx="8"></rect>
+      </g>
+      <rect x="276" y="3" width="28" height="117" rx="8" fill="#E8833D"></rect>
+      <path d="M0 20 H314" stroke="#6E9F2B" stroke-width="2" stroke-dasharray="6 5"></path>
+    </svg>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:6px;font-size:11px;color:#4D5F55;text-align:center"><span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span></div>
+    <div style="margin-top:8px;font-size:12px;color:#4D5F55">Garis putus-putus: target 1.758</div>
+  </div>
+  <div style="background:#FFFFFF;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div><div style="font-size:15px;font-weight:700">Mau gerak santai?</div><div style="font-size:13px;color:#4D5F55;margin-top:3px">Buat segar saja, bukan untuk membayar makanan.</div></div>
+    <div style="display:flex;gap:8px;font-size:13px;font-weight:700">
+      <a href="Gerak.dc.html" style="display:flex;align-items:center;height:44px;padding:0 14px;border-radius:14px;background:#E3EADB">Jalan sore</a>
+      <a href="Gerak.dc.html" style="display:flex;align-items:center;height:44px;padding:0 14px;border-radius:14px;background:#E3EADB">Peregangan</a>
+      <a href="Gerak.dc.html" style="display:flex;align-items:center;height:44px;padding:0 14px;border-radius:14px;background:#E3EADB">Yoga</a>
+    </div>
+  </div>
+  <div style="flex:1"></div>
+  <a href="Main.dc.html" style="display:flex;align-items:center;justify-content:center;height:56px;border-radius:18px;background:#12372A;color:#FFFFFF;font-size:16px;font-weight:700">Oke, lanjut besok</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
