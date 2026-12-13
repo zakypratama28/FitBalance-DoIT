@@ -6,7 +6,7 @@ Spesifikasi produk ada di `README.md`. Panduan tampilan di `DESIGN.md`.
 
 - Node.js 22 atau lebih baru (disarankan 22.13+)
 - npm 10 atau lebih baru
-- Docker Desktop (dibutuhkan mulai T2)
+- Docker Desktop
 
 ESLint 9 dan Vitest 4 dipilih karena Node 22.11 belum didukung ESLint 10 dan Vitest 5. Naikkan saat Node diperbarui.
 
@@ -19,13 +19,33 @@ npm run lint
 npm run typecheck
 npm run test
 npm run build
-```
-
-E2E (Playwright, Chromium): pasang peramban sekali, lalu jalankan.
-
-```bash
-npx playwright install chromium
 npm run test:e2e
 ```
 
-Database, variabel lingkungan, dan `docker compose` ditambahkan pada T2.
+E2E memakai Playwright. Pasang Chromium sekali:
+
+```bash
+npx playwright install chromium
+```
+
+## Database
+
+```bash
+Copy-Item .env.example .env
+docker compose up -d db db-test
+npm run db:generate   # setelah tabel ditambahkan di src/db/schema.ts
+npm run db:migrate
+```
+
+- Aplikasi: `postgres://seimbangku:seimbangku@localhost:5432/seimbangku`
+- Database uji: `localhost:5433/seimbangku_test`
+- `npm test` otomatis memakai `TEST_DATABASE_URL` bila ada.
+
+Jalankan seluruh stack, termasuk build aplikasi:
+
+```bash
+docker compose up --build
+curl http://localhost:3000/api/health
+```
+
+Port 5432, 5433, dan 3000 harus kosong.

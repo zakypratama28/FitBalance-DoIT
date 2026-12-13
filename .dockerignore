@@ -1,0 +1,19 @@
+node_modules
+.next
+.git
+.github
+coverage
+test-results
+playwright-report
+.env
+.env.*
+*.log
+AGENTS.md
+DESIGN.md
+PENGINGAT.md
+README.md
+desain
+reminder
+tests
+SeimbangKu UI.html
+SeimbangKu-paket-opencode.zip
