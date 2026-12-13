@@ -1,12 +1,18 @@
 import {
   boolean,
+  date,
+  doublePrecision,
   index,
+  integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ActivityLevel, Goal, Sex } from "@/lib/engine/types";
+import type { SafetyFlag, SafetyStatus } from "@/lib/safety/types";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -115,4 +121,47 @@ export const consents = pgTable(
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
   },
   (table) => [index("consents_user_type_idx").on(table.userId, table.type)],
+);
+
+export const profiles = pgTable("profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  birthDate: date("birth_date").notNull(),
+  sex: text("sex").$type<Sex>().notNull(),
+  heightCm: doublePrecision("height_cm").notNull(),
+  weightKg: doublePrecision("weight_kg").notNull(),
+  activityLevel: text("activity_level").$type<ActivityLevel>().notNull(),
+  goal: text("goal").$type<Goal>().notNull(),
+  targetWeightKg: doublePrecision("target_weight_kg"),
+  timezone: text("timezone").notNull().default("Asia/Jakarta"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+});
+
+export const safetyScreenings = pgTable(
+  "safety_screenings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").$type<SafetyStatus>().notNull(),
+    resultFlags: jsonb("result_flags").$type<SafetyFlag[]>().notNull(),
+    scoffScore: integer("scoff_score").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("safety_screenings_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+  ],
 );

@@ -1,11 +1,14 @@
-export type Sex = "male" | "female";
+export const SEXES = ["male", "female"] as const;
+export type Sex = (typeof SEXES)[number];
 
-export type ActivityLevel =
-  | "sedentary"
-  | "light"
-  | "moderate"
-  | "active"
-  | "very_active";
+export const ACTIVITY_LEVELS = [
+  "sedentary",
+  "light",
+  "moderate",
+  "active",
+  "very_active",
+] as const;
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number];
 
 export type BmiCategory =
   | "underweight"
@@ -14,9 +17,11 @@ export type BmiCategory =
   | "obese_1"
   | "obese_2";
 
-export type Goal = "lose" | "maintain";
+export const GOALS = ["lose", "maintain"] as const;
+export type Goal = (typeof GOALS)[number];
 
-export type DeficitMode = "gentle" | "standard";
+export const DEFICIT_MODES = ["gentle", "standard"] as const;
+export type DeficitMode = (typeof DEFICIT_MODES)[number];
 
 export type TargetMode = "deficit" | "maintain";
 
