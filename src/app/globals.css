@@ -1,17 +1,90 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 :root {
   --background: #f3f6ee;
   --foreground: #10241b;
+  --card: #ffffff;
+  --card-foreground: #10241b;
+  --primary: #12372a;
+  --primary-foreground: #ffffff;
+  --secondary: #e3eadb;
+  --secondary-foreground: #10241b;
+  --accent: #cdf463;
+  --accent-foreground: #10241b;
+  --muted: #e3eadb;
+  --muted-foreground: #4d5f55;
+  --border: #d5decb;
+  --input: #d5decb;
+  --ring: #12372a;
+  --hero: #12372a;
+  --warning: #e8833d;
+  --warning-soft: #ffe7d3;
+  --radius: 1.125rem;
+}
+
+.dark {
+  --background: #0c1813;
+  --foreground: #eaf3e4;
+  --card: #142620;
+  --card-foreground: #eaf3e4;
+  --primary: #cdf463;
+  --primary-foreground: #10241b;
+  --secondary: #25493a;
+  --secondary-foreground: #eaf3e4;
+  --accent: #cdf463;
+  --accent-foreground: #10241b;
+  --muted: #25493a;
+  --muted-foreground: #9db5a8;
+  --border: #25493a;
+  --input: #25493a;
+  --ring: #cdf463;
+  --hero: #163127;
+  --warning: #e8833d;
+  /* DESIGN.md belum merancang warning-soft gelap; nilai ini turunan. */
+  --warning-soft: #3a2618;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-hero: var(--hero);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
 }

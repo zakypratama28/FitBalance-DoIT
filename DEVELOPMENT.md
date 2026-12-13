@@ -18,6 +18,7 @@ npm run dev        # http://localhost:3000
 npm run lint
 npm run typecheck
 npm run test
+npm run test:integration   # butuh database uji
 npm run build
 npm run test:e2e
 ```
@@ -39,7 +40,8 @@ npm run db:migrate
 
 - Aplikasi: `postgres://seimbangku:seimbangku@localhost:5432/seimbangku`
 - Database uji: `localhost:5433/seimbangku_test`
-- `npm test` otomatis memakai `TEST_DATABASE_URL` bila ada.
+- `npm test` menjalankan unit test tanpa database.
+- `npm run test:integration` memakai `TEST_DATABASE_URL` dan butuh `docker compose up -d db-test`.
 
 Jalankan seluruh stack, termasuk build aplikasi:
 
