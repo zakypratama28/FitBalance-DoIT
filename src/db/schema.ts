@@ -278,3 +278,31 @@ export const dailyTargets = pgTable(
     primaryKey({ columns: [table.userId, table.date] }),
   ],
 );
+
+export const activities = pgTable("activities", {
+  code: text("code").primaryKey(),
+  name: text("name").notNull(),
+  met: doublePrecision("met").notNull(),
+});
+
+export const activityLogs = pgTable(
+  "activity_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    activityCode: text("activity_code")
+      .notNull()
+      .references(() => activities.code),
+    date: date("date").notNull(),
+    minutes: integer("minutes").notNull(),
+    kcalEst: doublePrecision("kcal_est").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("activity_logs_user_date_idx").on(table.userId, table.date),
+  ],
+);

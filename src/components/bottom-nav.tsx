@@ -1,9 +1,9 @@
-import { Home, Plus, Soup } from "lucide-react";
+import { Footprints, Home, Plus, Soup } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type BottomNavProps = {
-  active?: "beranda" | "saran" | "tambah";
+  active?: "beranda" | "saran" | "tambah" | "gerak";
 };
 
 export function BottomNav({ active = "beranda" }: BottomNavProps) {
@@ -24,14 +24,6 @@ export function BottomNav({ active = "beranda" }: BottomNavProps) {
         Beranda
       </Link>
       <Link
-        href="/tambah"
-        aria-label="Catat makanan"
-        aria-current={active === "tambah" ? "page" : undefined}
-        className="flex size-[58px] items-center justify-center rounded-[20px] bg-primary text-accent dark:text-primary-foreground"
-      >
-        <Plus aria-hidden className="size-7" strokeWidth={2.8} />
-      </Link>
-      <Link
         href="/saran"
         aria-current={active === "saran" ? "page" : undefined}
         className={cn(
@@ -41,6 +33,25 @@ export function BottomNav({ active = "beranda" }: BottomNavProps) {
       >
         <Soup aria-hidden className="size-[22px]" strokeWidth={2.4} />
         Saran
+      </Link>
+      <Link
+        href="/tambah"
+        aria-label="Catat makanan"
+        aria-current={active === "tambah" ? "page" : undefined}
+        className="flex size-[58px] items-center justify-center rounded-[20px] bg-primary text-accent dark:text-primary-foreground"
+      >
+        <Plus aria-hidden className="size-7" strokeWidth={2.8} />
+      </Link>
+      <Link
+        href="/gerak"
+        aria-current={active === "gerak" ? "page" : undefined}
+        className={cn(
+          "flex h-12 w-16 flex-col items-center justify-center gap-[3px]",
+          active === "gerak" ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <Footprints aria-hidden className="size-[22px]" strokeWidth={2.4} />
+        Gerak
       </Link>
     </nav>
   );

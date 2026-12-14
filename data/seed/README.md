@@ -35,3 +35,7 @@ Importer menandai baris seed sebagai `verified: true` karena kamu yang memeriksa
 | `source_ref` | rujukan spesifik, bukan nama situs saja |
 
 Open Food Facts tidak masuk seed ini; tabelnya dipisah pada fase barcode. File di `tests/fixtures/*.fake.csv` hanya data palsu untuk test.
+
+## Aktivitas
+
+`activities.csv` berisi 12 nilai MET dari README 5.10 (2024 Adult Compendium). Migrasi `0004` mengisi tabel `activities`; tidak perlu impor terpisah. Jangan mengubah nilai tanpa mencatat sumbernya.

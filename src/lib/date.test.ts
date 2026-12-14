@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  addDaysIso,
   calculateAge,
   formatDateInTimeZone,
   isValidIsoDate,
   isValidTimeZone,
   parseIsoDate,
+  startOfWeekIso,
 } from "./date";
 
 describe("parseIsoDate", () => {
@@ -56,5 +58,17 @@ describe("formatDateInTimeZone", () => {
     const lateUtc = new Date("2026-12-12T17:30:00Z");
     expect(formatDateInTimeZone(lateUtc, "Asia/Jakarta")).toBe("2026-12-13");
     expect(formatDateInTimeZone(lateUtc, "UTC")).toBe("2026-12-12");
+  });
+});
+
+describe("date arithmetic", () => {
+  it("menambah dan mengurangi hari melewati bulan", () => {
+    expect(addDaysIso("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysIso("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("memulai minggu pada Senin", () => {
+    expect(startOfWeekIso("2026-12-14")).toBe("2026-12-14");
+    expect(startOfWeekIso("2026-12-20")).toBe("2026-12-14");
   });
 });

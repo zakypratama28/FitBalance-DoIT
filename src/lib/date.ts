@@ -83,3 +83,24 @@ export function formatDateInTimeZone(
   const day = String(today.day).padStart(2, "0");
   return `${today.year}-${month}-${day}`;
 }
+
+export function addDaysIso(value: string, days: number) {
+  const parsed = parseIsoDate(value);
+  if (!parsed) throw new RangeError("Tanggal tidak valid");
+
+  const date = new Date(
+    Date.UTC(parsed.year, parsed.month - 1, parsed.day + days),
+  );
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${month}-${day}`;
+}
+
+export function startOfWeekIso(value: string) {
+  const parsed = parseIsoDate(value);
+  if (!parsed) throw new RangeError("Tanggal tidak valid");
+
+  const date = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day));
+  const sinceMonday = (date.getUTCDay() + 6) % 7;
+  return addDaysIso(value, -sinceMonday);
+}

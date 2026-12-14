@@ -121,6 +121,21 @@ export default async function BerandaPage() {
           ))}
         </div>
 
+        <Link
+          href="/gerak"
+          className="flex items-center justify-between gap-3 rounded-[18px] bg-card p-4"
+        >
+          <span>
+            <span className="block text-sm font-bold">
+              Mau gerak santai?
+            </span>
+            <span className="text-xs text-muted-foreground">
+              Lihat pilihan, tanpa menebus makanan.
+            </span>
+          </span>
+          <span aria-hidden>→</span>
+        </Link>
+
         <div className="rounded-[22px] bg-card px-4 text-sm font-semibold">
           <Link
             href="/profil"

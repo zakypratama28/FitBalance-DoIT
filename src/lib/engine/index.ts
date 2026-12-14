@@ -4,3 +4,4 @@ export * from "./bmr";
 export * from "./tdee";
 export * from "./target";
 export * from "./macro";
+export * from "./activity";
