@@ -10,6 +10,13 @@ function createAuth() {
   }
 
   const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+  const trustedOrigins = [
+    baseURL,
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
+  ];
 
   return betterAuth({
     baseURL,
@@ -33,7 +40,7 @@ function createAuth() {
       window: 60,
       max: 30,
     },
-    trustedOrigins: [baseURL],
+    trustedOrigins,
   });
 }
 

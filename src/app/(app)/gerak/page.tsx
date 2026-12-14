@@ -10,8 +10,8 @@ import {
 } from "@/lib/activity/weekly";
 import { hasActiveConsent } from "@/lib/consent";
 import {
+  addDaysIso,
   formatDateInTimeZone,
-  startOfWeekIso,
 } from "@/lib/date";
 import { formatKcal } from "@/lib/format";
 import { getProfile } from "@/lib/profile/store";
@@ -26,10 +26,10 @@ export default async function GerakPage() {
   if (!(await hasActiveConsent(user.id))) redirect("/profil");
 
   const today = formatDateInTimeZone(new Date(), profile.timezone);
-  const weekStart = startOfWeekIso(today);
+  const windowStart = addDaysIso(today, -6);
   const [activities, weekLogs] = await Promise.all([
     getActivities(),
-    getActivityLogs(user.id, weekStart, today),
+    getActivityLogs(user.id, windowStart, today),
   ]);
 
   const summary = summarizeWeek(weekLogs);
@@ -50,7 +50,7 @@ export default async function GerakPage() {
           >
             ←
           </Link>
-          <h1 className="text-xl font-extrabold">Gerak minggu ini</h1>
+          <h1 className="text-xl font-extrabold">Gerak 7 hari terakhir</h1>
         </div>
 
         <section className="flex flex-col gap-2.5 rounded-[28px] bg-hero p-5 text-white">
@@ -117,3 +117,4 @@ export default async function GerakPage() {
     </>
   );
 }
+

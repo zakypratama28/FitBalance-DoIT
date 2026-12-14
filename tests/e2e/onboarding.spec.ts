@@ -123,8 +123,8 @@ test("skrining positif menyembunyikan angka", async ({ page }) => {
   await page
     .getByLabel(/Saya setuju data kesehatan/, { exact: false })
     .check();
-  await page.getByLabel("Pertanyaan 1", { exact: true }).check();
-  await page.getByLabel("Pertanyaan 2", { exact: true }).check();
+  await page.getByLabel(/Pernah sengaja memuntahkan/).check();
+  await page.getByLabel(/Khawatir kehilangan kendali/).check();
   await page.getByRole("button", { name: "Lanjut" }).click();
 
   await expect(page).toHaveURL(/\/data\?goal=lose$/, { timeout: 15_000 });

@@ -52,4 +52,22 @@ curl http://localhost:3000/api/health
 
 Compose menjalankan layanan `migrate` sebelum aplikasi, jadi migrasi database otomatis pada stack Docker.
 
+## Demo
+
+```bash
+npm run db:import-foods
+npm run demo:seed
+```
+
+Akun demo memakai `DEMO_EMAIL` dan `DEMO_PASSWORD` dari `.env`. Jalankan `npm run demo:seed` lagi untuk mengembalikan data demo ke kondisi awal.
+
+Akses dari HP di Wi-Fi yang sama:
+
+1. Isi `BETTER_AUTH_TRUSTED_ORIGINS=http://<IP-LAN-laptop>:3000` di `.env`.
+2. Jalankan `docker compose up -d --build`.
+3. Buka `http://<IP-LAN-laptop>:3000` dari HP.
+4. Izinkan port 3000 di firewall Windows bila diminta.
+
+IP LAN bisa dilihat dengan `ipconfig`. Demo dari HP tidak memakai barcode/kamera.
+
 Port 5434, 5433, dan 3000 harus kosong.

@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:import-foods": "tsx scripts/import-foods.ts"
+    "db:import-foods": "tsx scripts/import-foods.ts",
+    "demo:seed": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.30",

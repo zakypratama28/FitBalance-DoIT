@@ -8,6 +8,7 @@ import { StepProgress } from "@/components/step-progress";
 import { Button } from "@/components/ui/button";
 import { grantConsentForOnboarding } from "@/lib/consent-actions";
 import { saveScreeningDraft } from "@/lib/onboarding";
+import { SCOFF_QUESTIONS } from "@/lib/safety/scoff";
 
 type SkriningFormProps = {
   goal: "lose" | "maintain";
@@ -93,8 +94,7 @@ export function SkriningForm({
       </div>
 
       <SafetyNotice>
-        Lima pertanyaan skrining makan masih versi uji. Teks final menunggu
-        terjemahan SCOFF yang tervalidasi.
+        Jawab dengan jujur. Ini penyaring awal, bukan diagnosis.
       </SafetyNotice>
 
       <div className="rounded-[22px] bg-card px-4 text-sm font-semibold">
@@ -148,7 +148,7 @@ export function SkriningForm({
               checked={answer}
               onChange={(event) => toggleScoff(index, event.target.checked)}
             />
-            Pertanyaan {index + 1}
+            {SCOFF_QUESTIONS[index]}
           </label>
         ))}
       </fieldset>

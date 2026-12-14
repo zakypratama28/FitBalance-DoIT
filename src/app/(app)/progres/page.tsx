@@ -4,7 +4,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import { WeightChart } from "@/components/weight-chart";
 import { WeightQuickLog } from "@/components/weight-quick-log";
 import { hasActiveConsent } from "@/lib/consent";
-import { formatDateInTimeZone, startOfWeekIso } from "@/lib/date";
+import { formatDateInTimeZone, addDaysIso } from "@/lib/date";
 import { formatGrams, formatKcal } from "@/lib/format";
 import { getProfile } from "@/lib/profile/store";
 import { getSessionUser } from "@/lib/session";
@@ -23,17 +23,17 @@ export default async function ProgresPage() {
   if (!(await hasActiveConsent(user.id))) redirect("/profil");
 
   const today = formatDateInTimeZone(new Date(), profile.timezone);
-  const weekStart = startOfWeekIso(today);
+  const windowStart = addDaysIso(today, -6);
   const [logs, intake] = await Promise.all([
     getWeightLogs(user.id),
-    getWeeklyIntakeSummary(user.id, weekStart, today),
+    getWeeklyIntakeSummary(user.id, windowStart, today),
   ]);
 
   const average = average7Day(logs, today);
   const change = weightChange(logs);
   const latest = logs[logs.length - 1];
   const weekDays = logs.filter(
-    (log) => log.date >= weekStart && log.date <= today,
+    (log) => log.date >= windowStart && log.date <= today,
   ).length;
   const initialWeight = latest?.weightKg ?? profile.weightKg;
   const trendLabel =
@@ -84,7 +84,7 @@ export default async function ProgresPage() {
               {weekDays}/7
             </div>
             <div className="text-xs text-[#b8cfc2]">
-              hari berat tercatat minggu ini
+              hari berat tercatat, 7 hari terakhir
             </div>
           </div>
           <div className="rounded-[22px] bg-card p-4">

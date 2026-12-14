@@ -77,7 +77,9 @@ test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /Masih .* kkal/ }),
   ).toBeVisible();
-  await expect(page.getByText("Bubur E2E PALSU")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Atur porsi" }).first(),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Kembali" }).click();
   await expect(page).toHaveURL(/\/beranda$/);
 
@@ -87,7 +89,7 @@ test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/gerak$/);
   await expect(
-    page.getByRole("heading", { name: "Gerak minggu ini" }),
+    page.getByRole("heading", { name: "Gerak 7 hari terakhir" }),
   ).toBeVisible();
   await page
     .getByRole("button", {
