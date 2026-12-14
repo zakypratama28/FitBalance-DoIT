@@ -1,0 +1,9 @@
+CREATE TABLE "weight_logs" (
+	"user_id" text NOT NULL,
+	"date" date NOT NULL,
+	"weight_kg" double precision NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "weight_logs_user_id_date_pk" PRIMARY KEY("user_id","date")
+);
+--> statement-breakpoint
+ALTER TABLE "weight_logs" ADD CONSTRAINT "weight_logs_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;

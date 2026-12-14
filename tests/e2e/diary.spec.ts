@@ -108,6 +108,27 @@ test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
   await page.getByRole("link", { name: "Kembali" }).click();
   await expect(page).toHaveURL(/\/beranda$/);
 
+  await page
+    .getByRole("navigation", { name: "Menu utama" })
+    .getByRole("link", { name: "Progres" })
+    .click();
+  await expect(page).toHaveURL(/\/progres$/);
+  await expect(
+    page.getByRole("heading", { name: "Progresmu" }),
+  ).toBeVisible();
+  await page.getByLabel("Berat hari ini (kg)").fill("69.5");
+  await page.getByRole("button", { name: "Catat berat hari ini" }).click();
+  await expect
+    .poll(async () => {
+      const weights = await (
+        await page.request.get("/api/weights")
+      ).json();
+      return weights.logs.at(-1)?.weightKg;
+    })
+    .toBe(69.5);
+  await page.goto("/beranda");
+  await expect(page).toHaveURL(/\/beranda$/);
+
   const foodId = diary.meals[0].items[0].foodId;
   await page.request.post("/api/diary", {
     data: {

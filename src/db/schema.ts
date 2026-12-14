@@ -306,3 +306,18 @@ export const activityLogs = pgTable(
     index("activity_logs_user_date_idx").on(table.userId, table.date),
   ],
 );
+
+export const weightLogs = pgTable(
+  "weight_logs",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    weightKg: doublePrecision("weight_kg").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.date] })],
+);

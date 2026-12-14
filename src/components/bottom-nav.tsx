@@ -1,9 +1,15 @@
-import { Footprints, Home, Plus, Soup } from "lucide-react";
+import {
+  Footprints,
+  Home,
+  Plus,
+  Soup,
+  TrendingUp,
+} from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type BottomNavProps = {
-  active?: "beranda" | "saran" | "tambah" | "gerak";
+  active?: "beranda" | "saran" | "tambah" | "gerak" | "progres";
 };
 
 export function BottomNav({ active = "beranda" }: BottomNavProps) {
@@ -52,6 +58,17 @@ export function BottomNav({ active = "beranda" }: BottomNavProps) {
       >
         <Footprints aria-hidden className="size-[22px]" strokeWidth={2.4} />
         Gerak
+      </Link>
+      <Link
+        href="/progres"
+        aria-current={active === "progres" ? "page" : undefined}
+        className={cn(
+          "flex h-12 w-16 flex-col items-center justify-center gap-[3px]",
+          active === "progres" ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <TrendingUp aria-hidden className="size-[22px]" strokeWidth={2.4} />
+        Progres
       </Link>
     </nav>
   );
