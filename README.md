@@ -1,4 +1,4 @@
-# SeimbangKu (nama kerja)
+# SeimbangKu FitBalance, Do It!
 
 Aplikasi pencatat kalori dan pendamping diet berbahasa Indonesia: profesional, ramah, dan aman.
 
