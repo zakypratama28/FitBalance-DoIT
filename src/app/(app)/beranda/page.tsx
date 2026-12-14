@@ -8,6 +8,7 @@ import { SafetyNotice } from "@/components/safety-notice";
 import { formatDateInTimeZone } from "@/lib/date";
 import { getDiary, getOrCreateDailyTarget } from "@/lib/diary/store";
 import { sumMeals } from "@/lib/diary/totals";
+import { formatKcal } from "@/lib/format";
 import { getProfileContext } from "@/lib/profile/context";
 import { getSessionUser } from "@/lib/session";
 
@@ -94,6 +95,16 @@ export default async function BerandaPage() {
               colorClass="bg-warning"
             />
           </div>
+        ) : null}
+
+        {target && remaining !== null && remaining >= 100 ? (
+          <Link
+            href="/saran"
+            className="flex min-h-[52px] items-center justify-between rounded-[18px] bg-accent px-4 text-sm font-bold text-accent-foreground"
+          >
+            <span>Sisa {formatKcal(remaining)} kkal, mau makan apa?</span>
+            <span aria-hidden>→</span>
+          </Link>
         ) : null}
 
         <div className="rounded-[22px] bg-card px-4">

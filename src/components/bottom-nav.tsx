@@ -1,9 +1,9 @@
-import { Home, Plus } from "lucide-react";
+import { Home, Plus, Soup } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 type BottomNavProps = {
-  active?: "beranda" | "tambah";
+  active?: "beranda" | "saran" | "tambah";
 };
 
 export function BottomNav({ active = "beranda" }: BottomNavProps) {
@@ -30,6 +30,17 @@ export function BottomNav({ active = "beranda" }: BottomNavProps) {
         className="flex size-[58px] items-center justify-center rounded-[20px] bg-primary text-accent dark:text-primary-foreground"
       >
         <Plus aria-hidden className="size-7" strokeWidth={2.8} />
+      </Link>
+      <Link
+        href="/saran"
+        aria-current={active === "saran" ? "page" : undefined}
+        className={cn(
+          "flex h-12 w-16 flex-col items-center justify-center gap-[3px]",
+          active === "saran" ? "text-foreground" : "text-muted-foreground",
+        )}
+      >
+        <Soup aria-hidden className="size-[22px]" strokeWidth={2.4} />
+        Saran
       </Link>
     </nav>
   );

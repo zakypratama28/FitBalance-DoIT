@@ -72,6 +72,15 @@ test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
   expect(diary.totals.kcal).toBe(200);
   expect(diary.meals[0].items[0].nameSnapshot).toBe("Bubur E2E PALSU");
 
+  await page.getByRole("link", { name: /mau makan apa/ }).click();
+  await expect(page).toHaveURL(/\/saran/);
+  await expect(
+    page.getByRole("heading", { name: /Masih .* kkal/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Bubur E2E PALSU")).toBeVisible();
+  await page.getByRole("link", { name: "Kembali" }).click();
+  await expect(page).toHaveURL(/\/beranda$/);
+
   const foodId = diary.meals[0].items[0].foodId;
   await page.request.post("/api/diary", {
     data: {
