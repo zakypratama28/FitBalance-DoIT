@@ -138,6 +138,13 @@ export default async function BerandaPage() {
 
         <div className="rounded-[22px] bg-card px-4 text-sm font-semibold">
           <Link
+            href="/pengingat"
+            className="flex min-h-[58px] items-center justify-between border-b border-border"
+          >
+            Pengingat
+            <span aria-hidden>→</span>
+          </Link>
+          <Link
             href="/profil"
             className="flex min-h-[58px] items-center justify-between border-b border-border"
           >

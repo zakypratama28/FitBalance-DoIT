@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { MealType } from "@/lib/diary/types";
 import type { ActivityLevel, Goal, Sex } from "@/lib/engine/types";
+import type { ReminderKind } from "@/lib/reminder/reminder";
 import type { SafetyFlag, SafetyStatus } from "@/lib/safety/types";
 
 export const user = pgTable("user", {
@@ -320,4 +321,18 @@ export const weightLogs = pgTable(
       .notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.date] })],
+);
+
+export const reminders = pgTable(
+  "reminders",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<ReminderKind>().notNull(),
+    time: text("time").notNull(),
+    timeZone: text("time_zone").notNull(),
+    enabled: boolean("enabled").default(false).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.kind] })],
 );

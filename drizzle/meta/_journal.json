@@ -43,6 +43,13 @@
       "when": 1797234196522,
       "tag": "0005_married_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797238640781,
+      "tag": "0006_damp_christian_walker",
+      "breakpoints": true
     }
   ]
 }

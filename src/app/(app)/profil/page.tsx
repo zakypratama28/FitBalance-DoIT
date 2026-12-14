@@ -62,6 +62,14 @@ export default async function ProfilPage() {
           <span aria-hidden>→</span>
         </Link>
 
+        <Link
+          href="/pengingat"
+          className="flex min-h-[58px] items-center justify-between border-b border-border"
+        >
+          Pengingat
+          <span aria-hidden>→</span>
+        </Link>
+
         <form action={consentAction}>
           <button
             type="submit"

@@ -129,6 +129,31 @@ test("catat makanan kustom sampai muncul di beranda", async ({ page }) => {
   await page.goto("/beranda");
   await expect(page).toHaveURL(/\/beranda$/);
 
+  await page.getByRole("link", { name: "Pengingat" }).click();
+  await expect(page).toHaveURL(/\/pengingat$/);
+  await expect(
+    page.getByRole("heading", { name: "Pengingat" }),
+  ).toBeVisible();
+  await page.getByLabel("Aktifkan Sarapan").check();
+  await page.getByRole("button", { name: "Simpan jadwal" }).click();
+  await expect
+    .poll(async () => {
+      const state = await (
+        await page.request.get("/api/reminders")
+      ).json();
+      return state.reminders.find(
+        (item: { kind: string }) => item.kind === "breakfast",
+      )?.enabled;
+    })
+    .toBe(true);
+  await expect(
+    page.getByRole("link", { name: /Tambah sarapan ke Google Kalender/ }),
+  ).toBeVisible();
+  const calendar = await page.request.get("/api/reminders.ics");
+  expect(await calendar.text()).toContain("Waktunya sarapan");
+  await page.getByRole("link", { name: "Kembali" }).click();
+  await expect(page).toHaveURL(/\/beranda$/);
+
   const foodId = diary.meals[0].items[0].foodId;
   await page.request.post("/api/diary", {
     data: {
