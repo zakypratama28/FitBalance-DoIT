@@ -71,3 +71,13 @@ Akses dari HP di Wi-Fi yang sama:
 IP LAN bisa dilihat dengan `ipconfig`. Demo dari HP tidak memakai barcode/kamera.
 
 Port 5434, 5433, dan 3000 harus kosong.
+
+## Sinkron Google Kalender (opsional)
+
+Tanpa `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, layar Pengingat tetap memakai tautan dan file `.ics`.
+
+1. Di Google Cloud, aktifkan **Google Calendar API**.
+2. Buat OAuth Client jenis Web dengan redirect URI `{BETTER_AUTH_URL}/api/auth/callback/google` (mis. `http://localhost:3000/api/auth/callback/google`).
+3. Isi `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env`.
+4. Scope yang diminta hanya `https://www.googleapis.com/auth/calendar.app.created`.
+5. Selama status publikasi masih Testing, refresh token kedaluwarsa dalam 7 hari; publikasikan sebelum rilis.

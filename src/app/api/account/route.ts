@@ -1,4 +1,5 @@
 import { getAuth } from "@/lib/auth";
+import { disconnectCalendar } from "@/lib/reminder/calendar-service";
 
 export async function DELETE(request: Request) {
   const auth = getAuth();
@@ -23,6 +24,9 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    // Hapus kalender SeimbangKu dan cabut token Google sebelum akun dihapus.
+    // Best effort: kegagalan Google tidak boleh menghalangi pengguna menghapus akun.
+    await disconnectCalendar(session.user.id, request.headers).catch(() => undefined);
     await auth.api.deleteUser({
       body: { password },
       headers: request.headers,

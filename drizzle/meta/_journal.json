@@ -50,6 +50,13 @@
       "when": 1797238640781,
       "tag": "0006_damp_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797776058045,
+      "tag": "0007_tricky_molecule_man",
+      "breakpoints": true
     }
   ]
 }

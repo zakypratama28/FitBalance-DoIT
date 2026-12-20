@@ -336,3 +336,19 @@ export const reminders = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.kind] })],
 );
+
+export const calendarLinks = pgTable("calendar_links", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  calendarId: text("calendar_id").notNull(),
+  eventIds: jsonb("event_ids")
+    .$type<Partial<Record<ReminderKind, string>>>()
+    .default({})
+    .notNull(),
+  connectedAt: timestamp("connected_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  lastError: text("last_error"),
+});

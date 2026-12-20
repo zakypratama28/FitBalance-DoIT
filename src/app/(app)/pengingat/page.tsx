@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CalendarConnect } from "@/components/calendar-connect";
 import { ReminderForm } from "@/components/reminder-form";
 import { buttonVariants } from "@/components/ui/button";
+import { isGoogleCalendarConfigured } from "@/lib/auth";
 import { hasActiveConsent } from "@/lib/consent";
 import { formatDateInTimeZone } from "@/lib/date";
 import { getProfile } from "@/lib/profile/store";
+import { getCalendarLink } from "@/lib/reminder/calendar-store";
 import {
   googleCalendarLink,
   REMINDER_LABELS,
@@ -26,6 +29,7 @@ export default async function PengingatPage() {
   const timeZone = resolveTimeZone(profile.timezone);
   const startDate = formatDateInTimeZone(new Date(), profile.timezone);
   const reminders = await getReminders(user.id, timeZone);
+  const calendarLink = await getCalendarLink(user.id);
   const enabled = reminders.filter((reminder) => reminder.enabled);
   const googleLinks = enabled.map((reminder) => ({
     label: REMINDER_LABELS[reminder.kind],
@@ -60,8 +64,19 @@ export default async function PengingatPage() {
       <div className="rounded-[28px] bg-hero p-5 text-white">
         <h2 className="text-[17px] font-extrabold">Google Kalender</h2>
         <p className="mt-1 text-[13px] leading-5 text-[#b8cfc2]">
-          Tambahkan satu per satu lewat tautan. Tidak perlu memberi akses
-          kalender ke aplikasi.
+          Hubungkan agar jadwal pengingat aktif tersinkron otomatis. Aplikasi
+          hanya membuat kalender sendiri, tidak membaca agenda lain.
+        </p>
+        <CalendarConnect
+          configured={isGoogleCalendarConfigured()}
+          linked={calendarLink !== null}
+          calendarId={calendarLink?.calendarId ?? null}
+          lastSyncedAt={calendarLink?.lastSyncedAt?.toISOString() ?? null}
+          lastError={calendarLink?.lastError ?? null}
+        />
+        <h3 className="mt-5 text-sm font-extrabold">Tambah satu per satu</h3>
+        <p className="mt-1 text-[13px] leading-5 text-[#b8cfc2]">
+          Tanpa memberi akses kalender ke aplikasi.
         </p>
         <div className="mt-3 flex flex-col gap-2">
           {googleLinks.length === 0 ? (

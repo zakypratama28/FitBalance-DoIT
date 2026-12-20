@@ -1,5 +1,6 @@
 import { hasActiveConsent } from "@/lib/consent";
 import { getProfile } from "@/lib/profile/store";
+import { syncCalendar } from "@/lib/reminder/calendar-service";
 import { resolveTimeZone } from "@/lib/reminder/reminder";
 import {
   getReminders,
@@ -64,8 +65,12 @@ export async function PUT(request: Request) {
   const timeZone = resolveTimeZone(profile.timezone);
   await saveReminders(user.id, timeZone, parsed.data.reminders);
 
+  // Sinkron kalender tidak membatalkan simpan pengingat; kegagalan dikembalikan sebagai info.
+  const calendar = await syncCalendar(user.id, request.headers);
+
   return Response.json({
     timeZone,
     reminders: await getReminders(user.id, timeZone),
+    calendarSynced: calendar.synced,
   });
 }

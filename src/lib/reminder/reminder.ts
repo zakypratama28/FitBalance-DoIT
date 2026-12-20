@@ -1,3 +1,6 @@
+export const GOOGLE_CALENDAR_SCOPE =
+  "https://www.googleapis.com/auth/calendar.app.created";
+
 export const TIME_ZONES = {
   "Asia/Jakarta": "+0700",
   "Asia/Makassar": "+0800",
@@ -166,4 +169,20 @@ export function buildIcs(
 
   lines.push("END:VCALENDAR");
   return `${lines.join("\r\n")}\r\n`;
+}
+
+/** Body untuk events.insert dan events.patch Google Calendar API. */
+export function googleEventResource(reminder: Reminder) {
+  const { start, end } = localRange(reminder);
+  return {
+    summary: TITLES[reminder.kind],
+    description: DESCRIPTION,
+    start: { dateTime: start, timeZone: reminder.timeZone },
+    end: { dateTime: end, timeZone: reminder.timeZone },
+    recurrence: [recurrenceRule(reminder.kind)],
+    reminders: {
+      useDefault: false,
+      overrides: [{ method: "popup" as const, minutes: 0 }],
+    },
+  };
 }
