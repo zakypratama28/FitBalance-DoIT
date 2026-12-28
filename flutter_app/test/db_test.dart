@@ -404,6 +404,47 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('pengingat pribadi: tambah, ubah, aktif/nonaktif, hapus, terisolasi per pengguna', () async {
+      final sari = await onboarded('Sari');
+      final budi = await onboarded('Budi');
+
+      final minum = await db.addCustomReminder(userId: sari.id, label: ' Minum air ', time: '09:00');
+      expect(minum.label, 'Minum air');
+      expect(minum.enabled, isTrue);
+      expect(minum.notificationId, 200 + minum.id);
+
+      final list = await db.getCustomReminders(sari.id);
+      expect(list, hasLength(1));
+      expect(await db.getCustomReminders(budi.id), isEmpty);
+
+      final updated = await db.updateCustomReminder(
+        userId: sari.id,
+        id: minum.id,
+        label: 'Minum air putih',
+        time: '10:30',
+        enabled: false,
+      );
+      expect(updated!.label, 'Minum air putih');
+      expect(updated.time, '10:30');
+      expect(updated.enabled, isFalse);
+      expect(await db.getCustomReminders(budi.id), isEmpty);
+
+      expect(
+        await db.updateCustomReminder(userId: budi.id, id: minum.id, label: 'Ambil alih'),
+        isNull,
+      );
+      expect(await db.deleteCustomReminder(budi.id, minum.id), isFalse);
+      expect(await db.getCustomReminders(sari.id), hasLength(1));
+
+      await expectLater(db.addCustomReminder(userId: sari.id, label: '   ', time: '09:00'), throwsArgumentError);
+      await expectLater(db.addCustomReminder(userId: sari.id, label: 'a' * 41, time: '09:00'), throwsArgumentError);
+      await expectLater(db.addCustomReminder(userId: sari.id, label: 'Uji', time: '9:00'), throwsArgumentError);
+
+      expect(await db.deleteCustomReminder(sari.id, minum.id), isTrue);
+      expect(await db.getCustomReminders(sari.id), isEmpty);
+      expect(await db.deleteCustomReminder(sari.id, minum.id), isFalse);
+    });
   });
 
   test('hapus akun menghapus semua data pengguna tanpa menyentuh pengguna lain', () async {
@@ -429,6 +470,8 @@ void main() {
     await db.saveReminders(budi.id, const [
       ReminderSetting(kind: ReminderKind.dinner, time: '19:30', enabled: true),
     ]);
+    await db.addCustomReminder(userId: sari.id, label: 'Pengingat Sari', time: '08:00');
+    await db.addCustomReminder(userId: budi.id, label: 'Pengingat Budi', time: '20:00');
 
     await db.deleteAccount(sari.id);
 
@@ -441,6 +484,7 @@ void main() {
     expect(await db.getWeightLogs(sari.id), isEmpty);
     expect(await db.getActivityLogs(sari.id, '2026-12-01', '2026-12-31'), isEmpty);
     expect((await db.getReminders(sari.id)).every((reminder) => !reminder.enabled), isTrue);
+    expect(await db.getCustomReminders(sari.id), isEmpty);
     expect(await db.searchFoods(budi.id, 'resep'), isEmpty);
     expect(await db.getFoodWithPortions(sari.id, customSari.id), isNull);
 
@@ -454,5 +498,6 @@ void main() {
       (await db.getReminders(budi.id)).firstWhere((reminder) => reminder.kind == ReminderKind.dinner).time,
       '19:30',
     );
+    expect((await db.getCustomReminders(budi.id)).single.label, 'Pengingat Budi');
   });
 }

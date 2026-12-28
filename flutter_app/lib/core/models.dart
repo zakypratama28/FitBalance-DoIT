@@ -109,10 +109,10 @@ extension ReminderKindX on ReminderKind {
 }
 
 const String kReminderBody = 'Buka SeimbangKu untuk mencatat.';
+// Judul netral untuk pengingat pribadi; label asli hanya tampil di dalam aplikasi.
+const String kCustomReminderTitle = 'Waktu istirahat sejenak';
 const String kHealthConsentType = 'health_data';
 const String kHealthConsentVersion = 'health-data-v1';
-const String kScoffDemoFixtureLabel =
-    'Pertanyaan uji (fixture pengembangan, bukan teks SCOFF tervalidasi)';
 
 class Totals {
   const Totals({
@@ -472,6 +472,24 @@ class ReminderSetting {
 
   ReminderSetting copyWith({String? time, bool? enabled}) =>
       ReminderSetting(kind: kind, time: time ?? this.time, enabled: enabled ?? this.enabled);
+}
+
+class CustomReminder {
+  const CustomReminder({required this.id, required this.label, required this.time, required this.enabled});
+
+  final int id;
+  final String label;
+  final String time;
+  final bool enabled;
+
+  int get notificationId => 200 + id;
+
+  CustomReminder copyWith({String? label, String? time, bool? enabled}) => CustomReminder(
+        id: id,
+        label: label ?? this.label,
+        time: time ?? this.time,
+        enabled: enabled ?? this.enabled,
+      );
 }
 
 class Recommendation {

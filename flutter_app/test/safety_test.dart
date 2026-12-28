@@ -32,14 +32,66 @@ void main() {
     });
   });
 
-  group('fixture SCOFF', () {
-    test('5 pertanyaan fixture berlabel jelas dan belum tervalidasi', () {
-      expect(kScoffValidated, isFalse);
-      expect(scoffQuestionFixtures, hasLength(kScoffQuestionCount));
-      for (final question in scoffQuestionFixtures) {
-        expect(question, contains(kScoffDemoFixtureLabel));
-      }
-      expect(scoffFixtureAllowed, isTrue); // debug/test build
+  group('pemeriksaan awal interim (versi teman)', () {
+    test('satu kekhawatiran pola makan menyembunyikan angka', () {
+      final result = evaluateInterimScreening(
+        age: 25,
+        bmi: 22,
+        pregnantOrBreastfeeding: false,
+        medicalCondition: false,
+        eatingConcern: true,
+      );
+      expect(result.status, SafetyStatus.hideNumbers);
+      expect(result.flags, [SafetyFlag.eatingDisorderRisk]);
+      expect(result.scoffScore, 0);
+    });
+
+    test('tanpa kekhawatiran meloloskan dewasa sehat', () {
+      final result = evaluateInterimScreening(
+        age: 25,
+        bmi: 22,
+        pregnantOrBreastfeeding: false,
+        medicalCondition: false,
+        eatingConcern: false,
+      );
+      expect(result.status, SafetyStatus.eligible);
+      expect(result.flags, isEmpty);
+    });
+
+    test('hamil atau kondisi medis tanpa defisit; di bawah 18 diblokir', () {
+      final pregnant = evaluateInterimScreening(
+        age: 30,
+        bmi: 24,
+        pregnantOrBreastfeeding: true,
+        medicalCondition: false,
+        eatingConcern: false,
+      );
+      expect(pregnant.status, SafetyStatus.noDeficit);
+      expect(pregnant.flags, [SafetyFlag.pregnantOrBreastfeeding]);
+
+      final underage = evaluateInterimScreening(
+        age: 16,
+        bmi: 24,
+        pregnantOrBreastfeeding: true,
+        medicalCondition: false,
+        eatingConcern: true,
+      );
+      expect(underage.status, SafetyStatus.blocked);
+      expect(underage.flags, [
+        SafetyFlag.underage,
+        SafetyFlag.pregnantOrBreastfeeding,
+        SafetyFlag.eatingDisorderRisk,
+      ]);
+
+      final underweight = evaluateInterimScreening(
+        age: 30,
+        bmi: 18.4,
+        pregnantOrBreastfeeding: false,
+        medicalCondition: false,
+        eatingConcern: false,
+      );
+      expect(underweight.status, SafetyStatus.noDeficit);
+      expect(underweight.flags, [SafetyFlag.underweight]);
     });
   });
 

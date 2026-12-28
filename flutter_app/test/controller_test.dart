@@ -36,7 +36,7 @@ class _NoopNotifications extends NotificationService {
   Future<void> init() async {}
 
   @override
-  Future<void> syncReminders(List<ReminderSetting> settings) async {}
+  Future<void> syncReminders(List<ReminderSetting> settings, List<CustomReminder> customReminders) async {}
 
   @override
   Future<void> cancelAll() async {
@@ -142,6 +142,39 @@ void main() {
     expect(controller.account?.name, 'Sari');
     expect(store.value?.token, 'token-1');
     expect(controller.profileVersion, 1);
+  });
+
+  test('pengingat pribadi lewat controller: tambah, ubah, hapus', () async {
+    final controller = makeController((request) async {
+      return http.Response(
+        jsonEncode({
+          'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+        }),
+        200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'set-auth-token': 'token-1',
+        },
+      );
+    });
+    await controller.login(email: 'sari@example.com', password: 'rahasia123');
+    final userId = controller.account!.id;
+
+    expect(await controller.addCustomReminder(label: 'Minum air', time: '09:00'), isTrue);
+    var list = await db.getCustomReminders(userId);
+    expect(list.single.label, 'Minum air');
+    expect(list.single.enabled, isTrue);
+
+    expect(
+      await controller.updateCustomReminder(id: list.single.id, label: 'Minum air putih', enabled: false),
+      isTrue,
+    );
+    list = await db.getCustomReminders(userId);
+    expect(list.single.label, 'Minum air putih');
+    expect(list.single.enabled, isFalse);
+
+    await controller.deleteCustomReminder(list.single.id);
+    expect(await db.getCustomReminders(userId), isEmpty);
   });
 
   test('logout menghapus sesi dan membatalkan notifikasi', () async {

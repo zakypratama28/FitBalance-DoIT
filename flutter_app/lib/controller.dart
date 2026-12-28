@@ -197,26 +197,73 @@ class AppController extends ChangeNotifier {
     final current = account;
     if (current == null) return;
     final reminders = await db.getReminders(current.id);
-    await notifications.syncReminders(reminders);
+    final custom = await db.getCustomReminders(current.id);
+    await notifications.syncReminders(reminders, custom);
+  }
+
+  Future<bool> _requestPermissionIfNeeded(bool needed) async {
+    if (!needed) return true;
+    try {
+      return await notifications.requestPermission();
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> _resyncNotifications() async {
+    try {
+      await syncReminders();
+    } catch (_) {
+      // Jadwal sudah tersimpan di database; coba lagi saat aplikasi dibuka.
+    }
   }
 
   Future<bool> saveReminders(List<ReminderSetting> settings) async {
     final current = account;
     if (current == null) return true;
     await db.saveReminders(current.id, settings);
-    var granted = true;
-    if (settings.any((setting) => setting.enabled)) {
-      try {
-        granted = await notifications.requestPermission();
-      } catch (_) {
-        granted = true;
-      }
-    }
-    try {
-      await notifications.syncReminders(settings);
-    } catch (_) {
-      // Jadwal sudah tersimpan di database; coba lagi saat aplikasi dibuka.
-    }
+    final custom = await db.getCustomReminders(current.id);
+    final granted = await _requestPermissionIfNeeded(
+      settings.any((setting) => setting.enabled) || custom.any((reminder) => reminder.enabled),
+    );
+    await _resyncNotifications();
     return granted;
+  }
+
+  Future<bool> addCustomReminder({required String label, required String time}) async {
+    final current = account;
+    if (current == null) return true;
+    await db.addCustomReminder(userId: current.id, label: label, time: time);
+    final granted = await _requestPermissionIfNeeded(true);
+    await _resyncNotifications();
+    return granted;
+  }
+
+  Future<bool> updateCustomReminder({
+    required int id,
+    String? label,
+    String? time,
+    bool? enabled,
+  }) async {
+    final current = account;
+    if (current == null) return true;
+    final updated = await db.updateCustomReminder(
+      userId: current.id,
+      id: id,
+      label: label,
+      time: time,
+      enabled: enabled,
+    );
+    if (updated == null) return true;
+    final granted = await _requestPermissionIfNeeded(updated.enabled);
+    await _resyncNotifications();
+    return granted;
+  }
+
+  Future<void> deleteCustomReminder(int id) async {
+    final current = account;
+    if (current == null) return;
+    await db.deleteCustomReminder(current.id, id);
+    await _resyncNotifications();
   }
 }

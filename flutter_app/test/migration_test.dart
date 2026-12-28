@@ -64,5 +64,9 @@ void main() {
       email: 'lain@example.com',
     );
     expect(other.id, isNot(1));
+
+    // Tabel pengingat pribadi ikut dibuat oleh migrasi v3.
+    final custom = await db.addCustomReminder(userId: adopted.id, label: 'Minum air', time: '09:00');
+    expect((await db.getCustomReminders(adopted.id)).single.label, custom.label);
   });
 }

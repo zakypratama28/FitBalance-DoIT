@@ -134,6 +134,11 @@ void main() {
     expect(validateReminderTime('7:00'), isNotNull);
     expect(validateReminderTime('07:60'), isNotNull);
 
+    expect(validateReminderLabel(''), isNotNull);
+    expect(validateReminderLabel('   '), isNotNull);
+    expect(validateReminderLabel('a' * 41), isNotNull);
+    expect(validateReminderLabel(' Minum air '), isNull);
+
     expect(validateDisplayName('   '), isNotNull);
     expect(validateDisplayName('a' * 81), isNotNull);
     expect(validateDisplayName(' Sari '), isNull);

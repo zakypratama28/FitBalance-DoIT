@@ -33,7 +33,7 @@ class AppDatabase {
 
   final Database _db;
 
-  static const int _schemaVersion = 2;
+  static const int _schemaVersion = 3;
 
   static Future<AppDatabase> open({
     String? path,
@@ -212,6 +212,16 @@ class AppDatabase {
         UNIQUE (user_id, kind)
       )
       ''',
+      '''
+      CREATE TABLE custom_reminders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        label TEXT NOT NULL,
+        time TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+      )
+      ''',
     ];
 
     for (final statement in statements) {
@@ -224,6 +234,18 @@ class AppDatabase {
       await db.execute('ALTER TABLE users ADD COLUMN server_user_id TEXT');
       await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
       await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_server_user_id_idx ON users(server_user_id)');
+    }
+    if (oldVersion < 3) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS custom_reminders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          label TEXT NOT NULL,
+          time TEXT NOT NULL,
+          enabled INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL
+        )
+      ''');
     }
   }
 
@@ -918,5 +940,90 @@ class AppDatabase {
         );
       }
     });
+  }
+
+  CustomReminder _customReminderFromRow(Map<String, Object?> row) => CustomReminder(
+        id: row['id'] as int,
+        label: row['label'] as String,
+        time: row['time'] as String,
+        enabled: (row['enabled'] as int) == 1,
+      );
+
+  Future<List<CustomReminder>> getCustomReminders(int userId) async {
+    final rows = await _db.query(
+      'custom_reminders',
+      where: 'user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'created_at ASC, id ASC',
+    );
+    return rows.map(_customReminderFromRow).toList();
+  }
+
+  Future<CustomReminder> addCustomReminder({
+    required int userId,
+    required String label,
+    required String time,
+  }) async {
+    final labelError = validateReminderLabel(label);
+    if (labelError != null) throw ArgumentError(labelError);
+    final timeError = validateReminderTime(time);
+    if (timeError != null) throw ArgumentError(timeError);
+    final trimmed = label.trim();
+    final id = await _db.insert('custom_reminders', {
+      'user_id': userId,
+      'label': trimmed,
+      'time': time,
+      'enabled': 1,
+      'created_at': _nowIso(),
+    });
+    return CustomReminder(id: id, label: trimmed, time: time, enabled: true);
+  }
+
+  Future<CustomReminder?> updateCustomReminder({
+    required int userId,
+    required int id,
+    String? label,
+    String? time,
+    bool? enabled,
+  }) async {
+    final rows = await _db.query(
+      'custom_reminders',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    final current = _customReminderFromRow(rows.first);
+
+    var nextLabel = current.label;
+    if (label != null) {
+      final labelError = validateReminderLabel(label);
+      if (labelError != null) throw ArgumentError(labelError);
+      nextLabel = label.trim();
+    }
+    var nextTime = current.time;
+    if (time != null) {
+      final timeError = validateReminderTime(time);
+      if (timeError != null) throw ArgumentError(timeError);
+      nextTime = time;
+    }
+    final nextEnabled = enabled ?? current.enabled;
+
+    await _db.update(
+      'custom_reminders',
+      {'label': nextLabel, 'time': nextTime, 'enabled': nextEnabled ? 1 : 0},
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
+    );
+    return CustomReminder(id: id, label: nextLabel, time: nextTime, enabled: nextEnabled);
+  }
+
+  Future<bool> deleteCustomReminder(int userId, int id) async {
+    final count = await _db.delete(
+      'custom_reminders',
+      where: 'id = ? AND user_id = ?',
+      whereArgs: [id, userId],
+    );
+    return count > 0;
   }
 }

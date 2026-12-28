@@ -148,6 +148,11 @@ void main() {
 
     await tapText(tester, 'Pengingat');
     await pumpUntil(tester, find.text('Simpan jadwal'));
+    await tapText(tester, 'Tambah');
+    await pumpUntil(tester, find.text('Tambah pengingat'));
+    await tester.enterText(find.byType(TextField).last, 'Minum air');
+    await tester.tap(find.widgetWithText(TextButton, 'Simpan'));
+    await pumpUntil(tester, find.text('Minum air'));
     await tester.tap(find.byType(Switch).first);
     await tester.pump(const Duration(milliseconds: 300));
     await tapVisible(tester, find.widgetWithText(FilledButton, 'Simpan jadwal'));

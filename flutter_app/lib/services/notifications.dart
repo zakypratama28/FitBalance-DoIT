@@ -56,23 +56,46 @@ class NotificationService {
     return granted ?? true;
   }
 
-  Future<void> syncReminders(List<ReminderSetting> settings) async {
+  Future<void> syncReminders(
+    List<ReminderSetting> settings,
+    List<CustomReminder> customReminders,
+  ) async {
     await init();
+    await _plugin.cancelAll();
     for (final setting in settings) {
-      await _plugin.cancel(id: setting.kind.notificationId);
-      if (setting.enabled) await _schedule(setting);
+      if (!setting.enabled) continue;
+      await _schedule(
+        id: setting.kind.notificationId,
+        title: setting.kind.title,
+        time: setting.time,
+        weekly: setting.kind == ReminderKind.weighIn,
+      );
+    }
+    for (final reminder in customReminders) {
+      if (!reminder.enabled) continue;
+      await _schedule(
+        id: reminder.notificationId,
+        title: kCustomReminderTitle,
+        time: reminder.time,
+        weekly: false,
+      );
     }
   }
 
-  Future<void> _schedule(ReminderSetting setting) async {
-    final parts = setting.time.split(':');
+  Future<void> _schedule({
+    required int id,
+    required String title,
+    required String time,
+    required bool weekly,
+  }) async {
+    final parts = time.split(':');
     final hour = int.parse(parts[0]);
     final minute = int.parse(parts[1]);
 
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
 
-    if (setting.kind == ReminderKind.weighIn) {
+    if (weekly) {
       final daysUntilMonday = (DateTime.monday - now.weekday + 7) % 7;
       scheduled = scheduled.add(Duration(days: daysUntilMonday));
       if (!scheduled.isAfter(now)) scheduled = scheduled.add(const Duration(days: 7));
@@ -81,15 +104,13 @@ class NotificationService {
     }
 
     await _plugin.zonedSchedule(
-      id: setting.kind.notificationId,
-      title: setting.kind.title,
+      id: id,
+      title: title,
       body: kReminderBody,
       scheduledDate: scheduled,
       notificationDetails: const NotificationDetails(android: _details),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: setting.kind == ReminderKind.weighIn
-          ? DateTimeComponents.dayOfWeekAndTime
-          : DateTimeComponents.time,
+      matchDateTimeComponents: weekly ? DateTimeComponents.dayOfWeekAndTime : DateTimeComponents.time,
     );
   }
 

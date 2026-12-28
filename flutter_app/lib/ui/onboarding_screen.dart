@@ -26,7 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _pregnant = false;
   bool _medical = false;
   bool _none = false;
-  List<bool> _scoff = List.filled(kScoffQuestionCount, false);
+  bool _eatingConcern = false;
   bool _consent = false;
   String? _screeningError;
 
@@ -41,15 +41,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       if (_none) {
         _pregnant = false;
         _medical = false;
-        _scoff = List.filled(kScoffQuestionCount, false);
+        _eatingConcern = false;
       }
-    });
-  }
-
-  void _toggleScoff(int index, bool? checked) {
-    setState(() {
-      _none = false;
-      _scoff = List.generate(kScoffQuestionCount, (i) => i == index ? (checked ?? false) : _scoff[i]);
     });
   }
 
@@ -67,14 +60,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<String?> _saveOnboarding(ProfileDraft draft) async {
     final age = calculateAge(draft.birthDate);
     final bmi = calcBmi(draft.weightKg, draft.heightCm);
-    final safety = evaluateScreening(
-      ScreeningInput(
-        age: age,
-        bmi: bmi,
-        pregnantOrBreastfeeding: _pregnant,
-        medicalCondition: _medical,
-        scoffAnswers: List.of(_scoff),
-      ),
+    final safety = evaluateInterimScreening(
+      age: age,
+      bmi: bmi,
+      pregnantOrBreastfeeding: _pregnant,
+      medicalCondition: _medical,
+      eatingConcern: _eatingConcern,
     );
 
     if (safety.status == SafetyStatus.blocked) {
@@ -189,23 +180,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildScreening() {
     final colors = context.colors;
-    final fixturesAllowed = scoffFixtureAllowed;
-
-    if (!kScoffValidated && !fixturesAllowed) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _stepHeader(2, 'Cek aman dulu, ya', 'Ada yang cocok denganmu? Jawabanmu menentukan saran yang aman.'),
-          const SizedBox(height: 16),
-          const SafetyNotice(
-            child:
-                'Teks skrining SCOFF berbahasa Indonesia yang tervalidasi belum tersedia. Onboarding untuk versi rilis ditunda sampai teks tersedia dan ditinjau.',
-          ),
-          const SizedBox(height: 20),
-          TextButton(onPressed: () => setState(() => _step = _Step.goal), child: const Text('Kembali')),
-        ],
-      );
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -213,13 +187,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _stepHeader(2, 'Cek aman dulu, ya', 'Ada yang cocok denganmu? Jawabanmu menentukan saran yang aman.'),
         const SizedBox(height: 14),
         const SafetyNotice(child: 'Jawab dengan jujur. Ini penyaring awal, bukan diagnosis.'),
-        if (!kScoffValidated) ...[
-          const SizedBox(height: 10),
-          const SafetyNotice(
-            tone: 'info',
-            child: 'Mode uji: lima pertanyaan di bawah adalah fixture pengembangan, bukan teks SCOFF tervalidasi.',
-          ),
-        ],
         const SizedBox(height: 12),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -249,12 +216,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('Pertanyaan skrining makan',
+                child: Text('Pemeriksaan awal pola makan',
                     style: context.texts.bodySmall?.copyWith(fontWeight: FontWeight.w700, color: colors.mutedForeground)),
               ),
               const SizedBox(height: 4),
-              for (var i = 0; i < scoffQuestionFixtures.length; i++)
-                _checkRow(scoffQuestionFixtures[i], _scoff[i], (value) => _toggleScoff(i, value), divider: i < 4),
+              _checkRow(
+                'Pola makan saya terasa sangat sulit dikendalikan atau sangat mengganggu pikiran',
+                _eatingConcern,
+                (value) => setState(() {
+                  _none = false;
+                  _eatingConcern = value ?? false;
+                }),
+              ),
             ],
           ),
         ),

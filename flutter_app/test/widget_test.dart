@@ -6,7 +6,6 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seimbangku/controller.dart';
 import 'package:seimbangku/core/models.dart';
-import 'package:seimbangku/core/safety.dart';
 import 'package:seimbangku/data/database.dart';
 import 'package:seimbangku/services/auth.dart';
 import 'package:seimbangku/services/auth_api.dart';
@@ -112,7 +111,7 @@ void main() {
     expect((await controller.db.getAccountById(controller.account!.id))?.serverUserId, 'srv-1');
   });
 
-  testWidgets('onboarding: fixture SCOFF berlabel dan persetujuan wajib', (tester) async {
+  testWidgets('onboarding: pemeriksaan awal dan persetujuan wajib', (tester) async {
     final controller = await makeController();
     addTearDown(controller.db.close);
     controller.account = const UserAccount(id: 1, name: 'Sari', email: 'sari@example.com', serverUserId: 'srv-1');
@@ -126,12 +125,20 @@ void main() {
     await tapButton(tester, 'Lanjut');
 
     expect(find.text('Cek aman dulu, ya'), findsOneWidget);
-    expect(find.textContaining('Mode uji'), findsOneWidget);
-    expect(find.textContaining(kScoffDemoFixtureLabel), findsNWidgets(5));
-    expect(scoffQuestionFixtures, hasLength(5));
+    expect(find.textContaining('Mode uji'), findsNothing);
+    expect(find.textContaining('Pertanyaan uji'), findsNothing);
+    expect(find.textContaining('Pola makan saya terasa sangat sulit dikendalikan'), findsOneWidget);
 
     await tapButton(tester, 'Lanjut');
     expect(find.text('Centang persetujuan dulu supaya kami boleh memproses datamu.'), findsOneWidget);
     expect(find.text('Kenalan dulu, yuk'), findsNothing);
+
+    final consent = find.textContaining('Saya setuju data kesehatan');
+    await tester.ensureVisible(consent);
+    await tester.pumpAndSettle();
+    await tester.tap(consent);
+    await tester.pumpAndSettle();
+    await tapButton(tester, 'Lanjut');
+    expect(find.text('Kenalan dulu, yuk'), findsOneWidget);
   });
 }

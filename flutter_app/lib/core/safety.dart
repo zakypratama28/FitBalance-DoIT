@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'engine.dart';
 import 'models.dart';
 
@@ -8,23 +6,10 @@ const int kScoffPositiveThreshold = 2;
 const int kAdultMinAge = 18;
 const int kOlderAdultMinAge = 60;
 
-/// True hanya setelah teks SCOFF berbahasa Indonesia yang tervalidasi dipasang.
-const bool kScoffValidated = false;
-
-/// Fixture pengembangan, BUKAN teks SCOFF tervalidasi.
-const List<String> scoffQuestionFixtures = [
-  '$kScoffDemoFixtureLabel 1',
-  '$kScoffDemoFixtureLabel 2',
-  '$kScoffDemoFixtureLabel 3',
-  '$kScoffDemoFixtureLabel 4',
-  '$kScoffDemoFixtureLabel 5',
-];
-
-/// Build rilis menolak onboarding sampai [kScoffValidated] true, kecuali
-/// dibangun khusus untuk uji dengan --dart-define=USE_SCOFF_FIXTURE=true.
-bool get scoffFixtureAllowed =>
-    !kReleaseMode || const bool.fromEnvironment('USE_SCOFF_FIXTURE');
-
+// Teks SCOFF berbahasa Indonesia yang tervalidasi belum tersedia. Untuk versi
+// teman, onboarding memakai [evaluateInterimScreening] (satu pemeriksaan awal
+// yang lebih konservatif). Fungsi SCOFF di bawah dipertahankan agar teks
+// tervalidasi bisa dipasang tanpa mengubah mesin skrining.
 int scoreScoff(List<bool> answers) {
   if (answers.length != kScoffQuestionCount) {
     throw RangeError('SCOFF membutuhkan $kScoffQuestionCount jawaban');
@@ -65,6 +50,19 @@ const Set<SafetyFlag> _noDeficitFlags = {
   SafetyFlag.medicalCondition,
 };
 
+SafetyResult _combine(List<SafetyFlag> flags, int scoffScore) {
+  if (flags.contains(SafetyFlag.underage)) {
+    return SafetyResult(status: SafetyStatus.blocked, flags: flags, scoffScore: scoffScore);
+  }
+  if (flags.contains(SafetyFlag.eatingDisorderRisk)) {
+    return SafetyResult(status: SafetyStatus.hideNumbers, flags: flags, scoffScore: scoffScore);
+  }
+  if (flags.any(_noDeficitFlags.contains)) {
+    return SafetyResult(status: SafetyStatus.noDeficit, flags: flags, scoffScore: scoffScore);
+  }
+  return SafetyResult(status: SafetyStatus.eligible, flags: flags, scoffScore: scoffScore);
+}
+
 SafetyResult evaluateScreening(ScreeningInput input) {
   final scoffScore = scoreScoff(input.scoffAnswers);
   final flags = <SafetyFlag>[];
@@ -76,14 +74,27 @@ SafetyResult evaluateScreening(ScreeningInput input) {
   if (input.medicalCondition) flags.add(SafetyFlag.medicalCondition);
   if (scoffScore >= kScoffPositiveThreshold) flags.add(SafetyFlag.eatingDisorderRisk);
 
-  if (flags.contains(SafetyFlag.underage)) {
-    return SafetyResult(status: SafetyStatus.blocked, flags: flags, scoffScore: scoffScore);
-  }
-  if (flags.contains(SafetyFlag.eatingDisorderRisk)) {
-    return SafetyResult(status: SafetyStatus.hideNumbers, flags: flags, scoffScore: scoffScore);
-  }
-  if (flags.any(_noDeficitFlags.contains)) {
-    return SafetyResult(status: SafetyStatus.noDeficit, flags: flags, scoffScore: scoffScore);
-  }
-  return SafetyResult(status: SafetyStatus.eligible, flags: flags, scoffScore: scoffScore);
+  return _combine(flags, scoffScore);
+}
+
+/// Pemeriksaan awal interim untuk versi teman sampai teks SCOFF Indonesia yang
+/// tervalidasi tersedia. Satu jawaban "ya" pada [eatingConcern] langsung
+/// menyembunyikan angka target (lebih konservatif dari ambang SCOFF).
+SafetyResult evaluateInterimScreening({
+  required int age,
+  required double bmi,
+  required bool pregnantOrBreastfeeding,
+  required bool medicalCondition,
+  required bool eatingConcern,
+}) {
+  final flags = <SafetyFlag>[];
+
+  if (age < kAdultMinAge) flags.add(SafetyFlag.underage);
+  if (age >= kOlderAdultMinAge) flags.add(SafetyFlag.olderAdult);
+  if (pregnantOrBreastfeeding) flags.add(SafetyFlag.pregnantOrBreastfeeding);
+  if (bmi < kUnderweightLimit) flags.add(SafetyFlag.underweight);
+  if (medicalCondition) flags.add(SafetyFlag.medicalCondition);
+  if (eatingConcern) flags.add(SafetyFlag.eatingDisorderRisk);
+
+  return _combine(flags, 0);
 }

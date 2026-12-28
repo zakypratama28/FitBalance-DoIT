@@ -75,6 +75,13 @@ String? validateReminderTime(String value) {
   return null;
 }
 
+String? validateReminderLabel(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return 'Nama pengingat wajib diisi';
+  if (trimmed.length > 40) return 'Nama pengingat maksimal 40 huruf';
+  return null;
+}
+
 String? validateDisplayName(String name) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return 'Nama wajib diisi';
