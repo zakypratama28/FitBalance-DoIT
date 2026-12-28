@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { readFileSync } from "node:fs";
+import { closeDb } from "../src/db";
 import { parseFoodsCsv, parsePortionsCsv } from "../src/lib/food/csv";
 import { importFoods } from "../src/lib/food/import";
 
@@ -29,7 +30,11 @@ async function main() {
   );
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+main()
+  .catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await closeDb();
+  });

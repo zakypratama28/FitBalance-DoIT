@@ -95,6 +95,8 @@ class _BootstrapAppState extends State<BootstrapApp> {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) => MaterialApp(
+        // Ganti key saat sesi/akun berganti agar tumpukan Navigator ikut direset.
+        key: ValueKey('${controller.account?.id ?? 'guest'}-${controller.profileVersion}'),
         title: 'SeimbangKu',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(Brightness.light),
@@ -104,6 +106,14 @@ class _BootstrapAppState extends State<BootstrapApp> {
         supportedLocales: const [Locale('id')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: _homeFor(controller),
+        // AppScope harus berada di atas Navigator agar layar yang di-push
+        // (Tambah, Porsi, Profil, Pengingat) tetap bisa mengakses controller.
+        builder: (context, child) {
+          final account = controller.account;
+          final content = child ?? const SizedBox.shrink();
+          if (account == null) return content;
+          return AppScope(controller: controller, userId: account.id, child: content);
+        },
       ),
     );
   }
@@ -151,13 +161,8 @@ class _AccountGateState extends State<_AccountGate> {
         if (!snapshot.hasData) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
-        final account = widget.controller.account!;
         if (!snapshot.data!) return OnboardingScreen(controller: widget.controller);
-        return AppScope(
-          controller: widget.controller,
-          userId: account.id,
-          child: HomeShell(controller: widget.controller),
-        );
+        return HomeShell(controller: widget.controller);
       },
     );
   }

@@ -1,64 +1,74 @@
 # SeimbangKu Android (Flutter)
 
-Aplikasi Android sideload untuk mencatat kalori dan mendampingi diet, berbahasa Indonesia. Berjalan **offline penuh**: tidak ada izin `INTERNET`, tidak ada server, dan tidak ada sinkronisasi.
+Aplikasi Android sideload untuk mencatat kalori dan mendampingi diet, berbahasa Indonesia. Akun login memakai server SeimbangKu (`https://fitdo.pertamaport.my.id`); data kesehatan tetap disimpan lokal di HP dan bisa dibuka offline setelah pernah masuk.
 
 ## Yang sudah ada
 
-- Akun lokal di HP: daftar/masuk/keluar/hapus akun. Kata sandi di-hash PBKDF2-HMAC-SHA256 (100.000 iterasi) dengan garam acak; sesi disimpan di `flutter_secure_storage`. Tidak ada pemulihan kata sandi. Hapus aplikasi = data hilang.
-- Persetujuan data kesehatan berversi (`health-data-v1`) dengan pencabutan/persetujuan ulang di Profil.
+- **Akun server (Better Auth)**: daftar/masuk/keluar/hapus akun lewat HTTPS. Aplikasi memakai token Bearer dari header `set-auth-token` yang disimpan di `flutter_secure_storage`; kata sandi tidak pernah disimpan di HP.
+- **Offline**: sesi tersimpan dipakai saat aplikasi dibuka tanpa internet. Saat online, sesi diverifikasi ulang; jika server menjawab 401, pengguna diminta masuk lagi. Daftar/masuk pertama butuh internet.
+- **Data kesehatan lokal**: persetujuan data berversi (`health-data-v1`), profil, diary, saran, aktivitas, berat, pengingat, dan makanan kustom tersimpan di SQLite HP. Tidak ada data kesehatan yang dikirim ke server. ID pengguna server dipetakan ke wadah data lokal; akun lokal lama diadopsi saat login pertama.
+- **Sinkron katalog publik**: saat online, aplikasi mengambil `/api/catalog` lalu memperbarui katalog makanan/aktivitas publik di SQLite (best effort; gagal jaringan = katalog lama tetap dipakai). Perubahan dari dashboard admin web ikut terbawa. Makanan kustom dan snapshot diary tidak tersentuh.
 - Onboarding: tujuan → cek aman (skrining + SCOFF) → data tubuh → target.
 - Mesin kalori: IMT Asia-Pasifik, BMR Mifflin-St Jeor, TDEE, target dengan batas bawah 1200/1500 dan tanpa defisit untuk kondisi berisiko, makro 20/30/50, estimasi aktivitas MET.
-- Beranda: kartu mangkuk kalori, makro, diary 4 waktu makan, tautan saran/gerak/pengingat/profil.
-- Tambah makanan: 30 makanan seed + 32 porsi rumah tangga, pencarian nama/alias, buat makanan sendiri, lembar porsi dengan stepper dan snapshot gizi.
-- Saran makan: filter & skor sesuai README 5.8 (kedekatan sisa kalori, protein, serat, variasi, penalti gula/natrium), filter Semua/Protein/Ringan.
-- Gerak: 12 aktivitas MET, catat durasi, ringkasan mingguan (150 menit sedang, 2 hari latihan otot).
-- Progres: rata-rata berat 7 hari, grafik 30 catatan terakhir, ringkasan asupan mingguan, catat berat hari ini.
-- Pengingat lokal (notifikasi Android, inexact/hemat baterai): sarapan, makan siang, makan malam, timbang tiap Senin; semua mati secara default; judul netral; reschedule saat boot lewat receiver plugin dan saat aplikasi dibuka.
-- Mode terang/gelap mengikuti sistem, font Plus Jakarta Sans dibundel (OFL).
-- Tanpa cadangan/ekspor, tanpa kamera/barcode, tanpa Google Kalender, tanpa AI, tanpa admin, tanpa catat minum.
+- Beranda, tambah makanan (30 makanan seed + 32 porsi rumah tangga), makanan kustom, lembar porsi dengan snapshot gizi, saran makan (skor sesuai README 5.8), gerak (12 aktivitas MET), progres (berat 7 hari + grafik), pengingat lokal inexact, profil.
+- Hapus akun: memanggil `DELETE /api/account` (butuh kata sandi), lalu menghapus seluruh data lokal + membatalkan notifikasi.
+- Mode terang/gelap mengikuti sistem, font Plus Jakarta Sans dibundel (OFL), ikon aplikasi kustom.
+- Tanpa cadangan/ekspor, tanpa kamera/barcode, tanpa Google Kalender, tanpa AI, tanpa catat minum.
 
 ## SCOFF: gerbang rilis
 
 Teks SCOFF Indonesia yang tervalidasi **belum tersedia**. Karena itu:
 
-- `lib/core/safety.dart` memakai 5 **fixture pengembangan** yang berlabel jelas (`kScoffDemoFixtureLabel`), bukan teks SCOFF asli.
+- `lib/core/safety.dart` memakai 5 **fixture pengembangan** berlabel jelas (`kScoffDemoFixtureLabel`), bukan teks SCOFF asli.
 - `kScoffValidated = false`. Build rilis biasa **menolak melanjutkan onboarding** di langkah cek aman sampai teks tervalidasi dipasang.
-- Untuk APK uji coba, build dengan `--dart-define=USE_SCOFF_FIXTURE=true` agar fixture boleh dipakai. APK ini khusus uji internal, bukan rilis.
+- Untuk APK uji coba, build dengan `--dart-define=USE_SCOFF_FIXTURE=true`. APK ini khusus uji internal, bukan rilis.
 - Setelah teks tervalidasi tersedia: ganti `scoffQuestionFixtures` dengan teks tersebut dan ubah `kScoffValidated = true`, lalu jalankan ulang tes.
+
+## Konfigurasi server
+
+- Default `API_BASE_URL` ada di `lib/config.dart`: `https://fitdo.pertamaport.my.id`.
+- Bisa diganti saat build: `--dart-define=API_BASE_URL=https://domain-lain`.
+- Endpoint yang dipakai: `POST /api/auth/sign-up/email`, `POST /api/auth/sign-in/email`, `GET /api/auth/get-session`, `POST /api/auth/sign-out`, `DELETE /api/account`, dan `GET /api/catalog`.
+- Izin Android: `INTERNET`, `POST_NOTIFICATIONS`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED`. Tidak ada izin lokasi/kamera/kontak.
+- `allowBackup=false` + aturan ekstraksi data mengecualikan database/preferensi dari cadangan cloud dan transfer perangkat.
 
 ## Struktur
 
 ```
 lib/
-  main.dart              bootstrap, cover, routing akun/onboarding/home, AppScope
-  controller.dart        AppController (sesi, akun, pengingat)
+  main.dart              bootstrap, cover, AppScope di atas Navigator, routing akun/onboarding/home
+  controller.dart        AppController (sesi, akun, pengingat, sinkron katalog)
+  config.dart            API_BASE_URL
   theme.dart             token DESIGN.md (terang/gelap)
   core/
-    models.dart          enum, data class, label Indonesia
+    models.dart          enum, data class, label Indonesia, CatalogFood/CatalogActivity
     engine.dart          kalori, IMT, BMR, TDEE, target, makro, MET, tanggal, format
     safety.dart          SCOFF + skrining
     recommend.dart       filter + skor + hasil saran
-    validation.dart      validasi input formulir
+    validation.dart      validasi formulir (termasuk email)
   data/
     seed.dart            parser CSV seed (wajib source & source_ref)
-    database.dart        SQLite (sqflite), skema, seed, semua query ber-user_id
+    database.dart        SQLite skema v2 (migrasi v1→v2), seed, query ber-user_id, replaceCatalog
   services/
-    auth.dart            PBKDF2, AuthService, session store
+    auth_api.dart        klien HTTP Better Auth + pemetaan pesan error
+    auth.dart            StoredSession, SecureSessionStore, AuthService (refresh/logout/delete)
+    catalog_sync.dart    pengambil katalog publik + validasi
     notifications.dart   flutter_local_notifications + timezone
   ui/                    layar-layar
+integration_test/        E2E di perangkat nyata (Samsung M23) memakai server asli
 assets/seed/             foods.csv, portions.csv, activities.csv (dari data/seed)
 assets/fonts/            Plus Jakarta Sans + OFL.txt
-test/                    unit test engine, safety, recommend, validasi, auth, DB, seed, widget
+test/                    unit + DB + widget tests
 ```
 
-Data seed disalin apa adanya dari `data/seed/`. Data palsu hanya ada di fixture tes dan diberi label `fixture palsu`/`test`.
+## QA yang sudah dijalankan
 
-## Keamanan & privasi
-
-- `AndroidManifest.xml` tidak memuat izin `INTERNET`; hanya `POST_NOTIFICATIONS` (dari plugin), `VIBRATE`, dan `RECEIVE_BOOT_COMPLETED`.
-- `android:allowBackup="false"` + aturan ekstraksi data mengecualikan database/preferensi dari cadangan cloud dan transfer perangkat.
-- Semua query data pengguna memakai `user_id` dari sesi; tes DB memeriksa isolasi antarpengguna dan hapus akun berantai.
-- Database lokal tidak dienkripsi (SQLite biasa); kata sandi tidak pernah disimpan mentah. Lindungi perangkat dengan kunci layar.
+- `flutter analyze`: bersih.
+- `flutter test`: 94 tes lulus (engine, safety, recommend, validasi, auth API/refresh/offline, DB + migrasi v1→v2, katalog, controller, widget).
+- `flutter test integration_test/app_test.dart -d RRCW1032QRZ --dart-define=API_BASE_URL=https://fitdo.pertamaport.my.id`: **lulus di Samsung M23** (daftar akun server, onboarding lengkap, catat makan, saran, gerak, progres, simpan pengingat, keluar, masuk lagi).
+- Penjadwalan notifikasi diverifikasi lewat `adb shell dumpsys alarm`: alarm `ScheduledNotificationReceiver` untuk `id.seimbangku.seimbangku` terjadwal 07:00 (inexact, window 1 jam).
+- APK release final (`SeimbangKu-1.0.0-uji.apk`): login ke domain asli berhasil sampai layar tujuan; setelah airplane mode + force-stop, aplikasi dibuka lagi dengan sesi tersimpan (tidak kembali ke layar masuk).
+- Catatan: dua bug nyata ditemukan dan diperbaiki saat QA perangkat: `AppScope` tidak terjangkau dari layar hasil push Navigator, dan `Row` dengan `stretch` tanpa `IntrinsicHeight` di layar Progres.
 
 ## Perintah
 
@@ -72,19 +82,18 @@ flutter test
 flutter build apk --release --dart-define=USE_SCOFF_FIXTURE=true
 # APK rilis (onboarding tertahan di gerbang SCOFF):
 flutter build apk --release
+# E2E di perangkat (butuh HP terhubung + server hidup):
+flutter test integration_test/app_test.dart -d <device-id> --dart-define=API_BASE_URL=https://fitdo.pertamaport.my.id
 ```
 
-Hasil: `build/app/outputs/flutter-apk/app-release.apk`.
+Hasil build: `build/app/outputs/flutter-apk/app-release.apk`.
 
 ### Tanda tangan rilis
 
 Build rilis memakai `android/key.properties` + `android/keystore/seimbangku-release.jks` bila ada (keduanya di-ignore git), dan jatuh ke debug key mesin bila tidak ada. **Simpan keystore dan kata sandinya baik-baik**: tanpa itu APK pembaruan tidak bisa dipasang di atas versi lama (harus uninstall dan data hilang).
 
-## QA manual yang belum bisa dijalankan di sini (tidak ada HP/emulator)
+## QA manual yang masih disarankan
 
-- Pasang APK di Samsung M23, buat akun, selesaikan onboarding, catat makanan, gerak, berat.
-- Izin notifikasi Android 13+: tolak lalu izinkan lewat pengaturan; aktifkan pengingat, uji terima notifikasi.
-- Restart HP: pengingat harus terjadwal ulang (receiver boot).
-- Ubah zona waktu perangkat: buka aplikasi agar jadwal disinkronkan ulang ke waktu lokal.
-- Uji Doze/mode hemat baterai; di Samsung atur baterai SeimbangKu ke **Tanpa batas** bila pengingat tertunda (notifikasi memang inexact, bisa bergeser beberapa menit).
-- Uji mode gelap, ukuran font besar, lebar 360 px, dan hapus akun (notifikasi ikut hilang).
+- Uji Doze/mode hemat baterai jangka panjang; di Samsung atur baterai SeimbangKu ke **Tanpa batas** bila pengingat tertunda (notifikasi memang inexact, bisa bergeser beberapa menit).
+- Uji reboot perangkat untuk memastikan receiver boot menjadwalkan ulang pengingat (plugin sudah terpasang; belum diuji lewat reboot fisik).
+- Uji tampilan ukuran font besar dan mode terang.

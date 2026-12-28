@@ -2,5 +2,5 @@
 /// Data kesehatan tetap disimpan lokal di HP.
 const String kApiBaseUrl = String.fromEnvironment(
   'API_BASE_URL',
-  defaultValue: 'https://fitdo.teentation.my.id',
+  defaultValue: 'https://fitdo.pertamaport.my.id',
 );

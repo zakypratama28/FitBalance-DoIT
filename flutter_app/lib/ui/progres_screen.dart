@@ -215,7 +215,8 @@ class _ProgresScreenState extends State<ProgresScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  IntrinsicHeight(
+                    child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
@@ -255,6 +256,7 @@ class _ProgresScreenState extends State<ProgresScreen> {
                         ),
                       ),
                     ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Text(
