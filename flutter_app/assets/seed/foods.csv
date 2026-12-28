@@ -1,0 +1,31 @@
+slug,name,aliases,kcal_100g,protein_100g,fat_100g,carb_100g,fiber_100g,sugar_100g,sodium_mg_100g,tags,source,source_ref
+nasi-putih,Nasi putih,nasi|nasi putih,130,2.69,0.28,28.17,0.4,0.05,1,makan-siang|makan-malam|pokok|vegan,usda,USDA FDC 168878
+nasi-merah,Nasi merah,nasi merah|beras merah,123,2.74,0.97,25.58,1.6,0.24,4,makan-siang|makan-malam|pokok|vegan,usda,USDA FDC 169704
+roti-tawar,Roti tawar,roti|white bread,266,8.85,3.33,49.42,2.7,5.67,490,sarapan|camilan|vegetarian|mengandung-gluten,usda,USDA FDC 174924
+kentang-rebus,Kentang rebus,kentang|potato,86,1.71,0.1,20.01,1.8,0.89,5,makan-siang|makan-malam|vegetarian|vegan,usda,USDA FDC 170440
+telur-rebus,Telur ayam rebus,telur|egg,155,12.58,10.61,1.12,0,1.12,124,sarapan|makan-siang|mengandung-telur|vegetarian,usda,USDA FDC 173424
+dada-ayam,Dada ayam panggang,ayam|chicken breast,165,31.02,3.57,0,0,0,74,makan-siang|makan-malam|protein,usda,USDA FDC 171477
+ikan-kembung,Ikan kembung,mackerel|kembung,205,18.6,13.89,0,0,0,90,makan-siang|makan-malam|seafood,usda,USDA FDC 175119
+tempe,Tempe,tempeh,192,20.29,10.8,7.64,,,9,makan-siang|makan-malam|vegetarian|vegan|mengandung-kedelai,usda,USDA FDC 174272
+tahu,Tahu,tofu,144,17.27,8.72,2.78,2.3,,14,makan-siang|makan-malam|vegetarian|vegan|mengandung-kedelai,usda,USDA FDC 172475
+bayam,Bayam,spinach,23,2.86,0.39,3.63,2.2,0.42,79,makan-siang|makan-malam|vegetarian|vegan,usda,USDA FDC 168462
+buncis,Buncis,green beans|snap beans,31,1.83,0.22,6.97,2.7,3.26,6,makan-siang|makan-malam|vegetarian|vegan,usda,USDA FDC 169961
+wortel,Wortel,carrot,41,0.93,0.24,9.58,2.8,4.74,69,makan-siang|makan-malam|vegetarian|vegan,usda,USDA FDC 170393
+brokoli,Brokoli,broccoli,34,2.82,0.37,6.64,2.6,1.7,33,makan-siang|makan-malam|vegetarian|vegan,usda,USDA FDC 170379
+pisang,Pisang,banana,89,1.09,0.33,22.84,2.6,12.23,1,sarapan|camilan|vegetarian|vegan,usda,USDA FDC 173944
+pepaya,Pepaya,papaya,43,0.47,0.26,10.82,1.7,7.82,8,sarapan|camilan|vegetarian|vegan,usda,USDA FDC 169926
+jeruk,Jeruk,orange,47,0.94,0.12,11.75,2.4,9.35,0,sarapan|camilan|vegetarian|vegan,usda,USDA FDC 169097
+apel,Apel,apple,52,0.26,0.17,13.81,2.4,10.39,1,sarapan|camilan|vegetarian|vegan,usda,USDA FDC 171688
+susu-uht,Susu UHT,susu|milk,61,3.15,3.25,4.8,0,5.05,43,sarapan|camilan|vegetarian|mengandung-susu,usda,USDA FDC 171265
+yogurt-tawar,Yogurt tawar,yogurt,61,3.47,3.25,4.66,0,4.66,46,sarapan|camilan|vegetarian|mengandung-susu,usda,USDA FDC 171284
+minyak-goreng,Minyak goreng,minyak|oil,884,0,100,0,0,0,0,lemak|vegan,usda,USDA FDC 172336
+gula-pasir,Gula pasir,gula|sugar,387,0,0,99.98,0,99.8,1,gula|vegan,usda,USDA FDC 169655
+kacang-hijau,Kacang hijau,mung beans|green gram,105,7.02,0.38,19.15,7.6,2,2,sarapan|camilan|vegetarian|vegan,usda,USDA FDC 174257
+nasi-uduk,Nasi uduk,nasi uduk,149.4,2.6,4.97,23.55,0.76,0.71,158.2,sarapan|makan-siang|makan-malam|vegan|mengandung-kelapa,resep,resep-demo-v1
+nasi-goreng,Nasi goreng,nasi goreng|fried rice,165.61,8.66,5.62,19.08,0.25,1.16,155.61,makan-siang|makan-malam|mengandung-telur,resep,resep-demo-v1
+ayam-goreng,Ayam goreng,ayam goreng,198.29,29.4,8.12,0,0,0,253.83,makan-siang|makan-malam,resep,resep-demo-v1
+soto-ayam,Soto ayam,soto ayam|soup,43.35,6.34,1.4,1.09,0.36,0.53,70.91,makan-siang|makan-malam,resep,resep-demo-v1
+gado-gado,Gado-gado,gado gado,126.89,6.83,7.63,9.49,2.03,2.48,130.31,makan-siang|makan-malam|vegetarian|mengandung-kacang|mengandung-telur|mengandung-kedelai,resep,resep-demo-v1
+sayur-bening,Sayur bening,sayur bening|vegetable soup,10.03,0.6,0.09,2.12,0.7,1.05,71.61,makan-siang|makan-malam|vegetarian|vegan,resep,resep-demo-v1
+tempe-mendoan,Tempe mendoan,tempe mendoan|mendoan,221.33,11.93,13.31,15.58,0.41,0.04,202.64,camilan|makan-siang|vegetarian|vegan|mengandung-kedelai|mengandung-gluten,resep,resep-demo-v1
+ikan-panggang,Ikan panggang,ikan panggang|grilled fish,220.49,18.06,15.91,0,0,0,275.52,makan-siang|makan-malam|seafood,resep,resep-demo-v1
