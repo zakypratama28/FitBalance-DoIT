@@ -17,6 +17,11 @@ COPY drizzle ./drizzle
 COPY scripts/docker-start.mjs ./scripts/docker-start.mjs
 CMD ["node", "scripts/docker-start.mjs"]
 
+FROM base AS seeder
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+CMD ["./node_modules/.bin/tsx", "scripts/import-foods.ts"]
+
 FROM base AS runner
 ENV NODE_ENV=production
 ENV PORT=3000

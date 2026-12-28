@@ -1,96 +1,188 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'core/models.dart';
+import 'core/validation.dart';
 import 'data/database.dart';
 import 'services/auth.dart';
+import 'services/auth_api.dart';
+import 'services/catalog_sync.dart';
 import 'services/notifications.dart';
 
 class AppController extends ChangeNotifier {
-  AppController({required this.db, required this.auth, required this.notifications});
+  AppController({
+    required this.db,
+    required this.auth,
+    required this.notifications,
+    CatalogSyncService? catalogSync,
+  }) : catalogSync = catalogSync ?? CatalogSyncService();
 
   final AppDatabase db;
   final AuthService auth;
   final NotificationService notifications;
+  final CatalogSyncService catalogSync;
 
   bool bootstrapped = false;
   String? bootError;
   UserAccount? account;
   int profileVersion = 0;
+  StoredSession? _session;
 
   Future<void> bootstrap() async {
     try {
       await notifications.init();
     } catch (_) {
-      // Notifikasi gagal disiapkan tidak boleh menghalangi akun lokal.
+      // Notifikasi gagal disiapkan tidak boleh menghalangi akun.
     }
     try {
-      account = await auth.currentAccount();
-      if (account != null) {
-        try {
-          await syncReminders();
-        } catch (_) {
-          // Jadwal bisa disinkronkan ulang saat pengguna membuka Pengingat.
-        }
+      final stored = await auth.currentSession();
+      if (stored != null) {
+        _session = stored;
+        account = UserAccount(
+          id: stored.localUserId,
+          name: stored.name,
+          email: stored.email,
+          serverUserId: stored.serverUserId,
+        );
       }
     } catch (_) {
-      bootError = 'Akun lokal belum bisa dimuat. Coba buka lagi, ya.';
+      bootError = 'Sesi lokal belum bisa dimuat. Coba buka lagi, ya.';
     }
     bootstrapped = true;
     notifyListeners();
+    if (_session != null) {
+      unawaited(_refreshSessionAndCatalog());
+    } else {
+      unawaited(catalogSync.sync(db));
+    }
   }
 
-  Future<String?> register(String name, String password) async {
+  void _setSession(StoredSession session) {
+    _session = session;
+    account = UserAccount(
+      id: session.localUserId,
+      name: session.name,
+      email: session.email,
+      serverUserId: session.serverUserId,
+    );
+  }
+
+  Future<void> _refreshSessionAndCatalog() async {
+    final stored = _session;
+    if (stored == null) return;
     try {
-      account = await auth.register(name, password);
+      final refreshed = await auth.refresh(stored);
+      if (refreshed == null) {
+        if (_session?.token == stored.token) {
+          _session = null;
+          account = null;
+          profileVersion++;
+          notifyListeners();
+        }
+        return;
+      }
+      if (refreshed.name != stored.name ||
+          refreshed.email != stored.email ||
+          refreshed.localUserId != stored.localUserId) {
+        _setSession(refreshed);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Gagal jaringan/server: tetap pakai sesi cache.
+    }
+    await catalogSync.sync(db);
+  }
+
+  Future<String?> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final nameError = validateDisplayName(name);
+    if (nameError != null) return nameError;
+    final emailError = validateEmail(email);
+    if (emailError != null) return emailError;
+    final passwordError = validatePassword(password);
+    if (passwordError != null) return passwordError;
+
+    try {
+      final stored = await auth.register(name: name, email: email, password: password);
+      _setSession(stored);
       profileVersion++;
+      try {
+        await syncReminders();
+      } catch (_) {
+        // Penjadwalan notifikasi boleh dicoba lagi nanti.
+      }
+      unawaited(catalogSync.sync(db));
       notifyListeners();
       return null;
-    } on ArgumentError catch (error) {
-      final message = error.message;
-      return message is String ? message : 'Data belum valid.';
-    } on StateError catch (error) {
+    } on AuthApiException catch (error) {
       return error.message;
     } catch (_) {
       return 'Akun belum bisa dibuat. Coba lagi, ya.';
     }
   }
 
-  Future<String?> login(String password) async {
+  Future<String?> login({required String email, required String password}) async {
+    final emailError = validateEmail(email);
+    if (emailError != null) return emailError;
+    if (password.isEmpty) return 'Kata sandi wajib diisi.';
+
     try {
-      final result = await auth.login(password);
-      if (result == null) return 'Kata sandi belum cocok.';
-      account = result;
+      final stored = await auth.login(email: email, password: password);
+      _setSession(stored);
       profileVersion++;
       try {
         await syncReminders();
       } catch (_) {
         // Login tetap berhasil walau penjadwalan notifikasi gagal.
       }
+      unawaited(catalogSync.sync(db));
       notifyListeners();
       return null;
+    } on AuthApiException catch (error) {
+      return error.message;
     } catch (_) {
       return 'Belum bisa masuk. Coba lagi, ya.';
     }
   }
 
   Future<void> logout() async {
-    await auth.logout();
+    final current = _session;
+    _session = null;
     account = null;
-    notifyListeners();
-  }
-
-  Future<void> deleteAccount() async {
-    final current = account;
-    if (current == null) return;
+    if (current != null) await auth.logout(current);
     try {
       await notifications.cancelAll();
     } catch (_) {
-      // Penghapusan akun tetap harus jalan meski plugin notifikasi bermasalah.
+      // Abaikan kegagalan plugin notifikasi saat keluar.
     }
-    await auth.deleteAccount(current);
+    notifyListeners();
+  }
+
+  Future<String?> deleteAccount(String password) async {
+    final current = _session;
+    if (current == null) return 'Sesi tidak ditemukan. Masuk lagi, ya.';
+    if (password.isEmpty) return 'Kata sandi wajib diisi.';
+    try {
+      await auth.deleteAccount(current, password);
+    } on AuthApiException catch (error) {
+      return error.message;
+    } catch (_) {
+      return 'Akun belum bisa dihapus. Coba lagi, ya.';
+    }
+    _session = null;
     account = null;
     profileVersion++;
+    try {
+      await notifications.cancelAll();
+    } catch (_) {
+      // Data lokal sudah terhapus; notifikasi yatim akan dibersihkan saat install ulang.
+    }
     notifyListeners();
+    return null;
   }
 
   void completeOnboarding() {

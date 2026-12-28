@@ -33,7 +33,7 @@ class AppDatabase {
 
   final Database _db;
 
-  static const int _schemaVersion = 1;
+  static const int _schemaVersion = 2;
 
   static Future<AppDatabase> open({
     String? path,
@@ -50,6 +50,7 @@ class AppDatabase {
           await db.execute('PRAGMA foreign_keys = ON');
         },
         onCreate: _createSchema,
+        onUpgrade: _upgradeSchema,
       ),
     );
     final instance = AppDatabase._(db);
@@ -64,13 +65,16 @@ class AppDatabase {
       '''
       CREATE TABLE users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        server_user_id TEXT,
         name TEXT NOT NULL,
-        password_hash TEXT NOT NULL,
-        salt TEXT NOT NULL,
-        password_iterations INTEGER NOT NULL,
+        email TEXT,
+        password_hash TEXT NOT NULL DEFAULT '',
+        salt TEXT NOT NULL DEFAULT '',
+        password_iterations INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL
       )
       ''',
+      'CREATE UNIQUE INDEX users_server_user_id_idx ON users(server_user_id)',
       '''
       CREATE TABLE consents (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -215,6 +219,14 @@ class AppDatabase {
     }
   }
 
+  static Future<void> _upgradeSchema(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE users ADD COLUMN server_user_id TEXT');
+      await db.execute('ALTER TABLE users ADD COLUMN email TEXT');
+      await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_server_user_id_idx ON users(server_user_id)');
+    }
+  }
+
   static String _nowIso() => DateTime.now().toUtc().toIso8601String();
 
   Future<void> _seedIfEmpty(SeedData seed) async {
@@ -269,47 +281,146 @@ class AppDatabase {
 
   // ---------- Akun ----------
 
-  Future<UserAccount?> getFirstAccount() async {
-    final rows = await _db.query('users', columns: ['id', 'name'], orderBy: 'id ASC', limit: 1);
-    if (rows.isEmpty) return null;
-    return UserAccount(id: rows.first['id'] as int, name: rows.first['name'] as String);
-  }
+  UserAccount _accountFromRow(Map<String, Object?> row) => UserAccount(
+        id: row['id'] as int,
+        name: row['name'] as String,
+        email: row['email'] as String?,
+        serverUserId: row['server_user_id'] as String?,
+      );
 
   Future<UserAccount?> getAccountById(int userId) async {
-    final rows = await _db.query('users', columns: ['id', 'name'], where: 'id = ?', whereArgs: [userId], limit: 1);
-    if (rows.isEmpty) return null;
-    return UserAccount(id: rows.first['id'] as int, name: rows.first['name'] as String);
+    final rows = await _db.query('users', where: 'id = ?', whereArgs: [userId], limit: 1);
+    return rows.isEmpty ? null : _accountFromRow(rows.first);
   }
 
-  Future<Map<String, Object?>?> getAccountSecret(int userId) async {
-    final rows = await _db.query(
-      'users',
-      columns: ['password_hash', 'salt', 'password_iterations'],
-      where: 'id = ?',
-      whereArgs: [userId],
-      limit: 1,
-    );
-    return rows.isEmpty ? null : rows.first;
-  }
-
-  Future<UserAccount> insertAccount({
+  /// Mengaitkan akun server ke wadah data lokal. Akun lokal lama (tanpa
+  /// server_user_id) diadopsi pada login pertama agar datanya tidak hilang.
+  Future<UserAccount> getOrCreateLocalUser({
+    required String serverUserId,
     required String name,
-    required String passwordHash,
-    required String salt,
-    required int iterations,
+    required String email,
   }) async {
-    final id = await _db.insert('users', {
-      'name': name,
-      'password_hash': passwordHash,
-      'salt': salt,
-      'password_iterations': iterations,
-      'created_at': _nowIso(),
+    final trimmedName = name.trim();
+    final trimmedEmail = email.trim();
+    return _db.transaction((txn) async {
+      final existing = await txn.query(
+        'users',
+        where: 'server_user_id = ?',
+        whereArgs: [serverUserId],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        final id = existing.first['id'] as int;
+        await txn.update(
+          'users',
+          {'name': trimmedName, 'email': trimmedEmail},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        return UserAccount(id: id, name: trimmedName, email: trimmedEmail, serverUserId: serverUserId);
+      }
+
+      final legacy = await txn.query(
+        'users',
+        where: 'server_user_id IS NULL',
+        orderBy: 'id ASC',
+        limit: 1,
+      );
+      if (legacy.isNotEmpty) {
+        final id = legacy.first['id'] as int;
+        await txn.update(
+          'users',
+          {'server_user_id': serverUserId, 'name': trimmedName, 'email': trimmedEmail},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        return UserAccount(id: id, name: trimmedName, email: trimmedEmail, serverUserId: serverUserId);
+      }
+
+      final id = await txn.insert('users', {
+        'server_user_id': serverUserId,
+        'name': trimmedName,
+        'email': trimmedEmail,
+        'password_hash': '',
+        'salt': '',
+        'password_iterations': 0,
+        'created_at': _nowIso(),
+      });
+      return UserAccount(id: id, name: trimmedName, email: trimmedEmail, serverUserId: serverUserId);
     });
-    return UserAccount(id: id, name: name);
   }
 
   Future<void> deleteAccount(int userId) async {
     await _db.delete('users', where: 'id = ?', whereArgs: [userId]);
+  }
+
+  /// Ganti katalog publik (makanan seed/admin + aktivitas) dengan data server.
+  /// Makanan kustom pengguna dan snapshot diary tidak disentuh.
+  Future<void> replaceCatalog({
+    required List<CatalogFood> foods,
+    required List<CatalogActivity> activities,
+  }) async {
+    await _db.transaction((txn) async {
+      final slugs = foods.map((food) => food.slug).toList();
+      if (slugs.isEmpty) {
+        await txn.delete('foods', where: 'owner_id IS NULL');
+      } else {
+        final placeholders = List.filled(slugs.length, '?').join(',');
+        await txn.delete(
+          'foods',
+          where: 'owner_id IS NULL AND slug NOT IN ($placeholders)',
+          whereArgs: slugs,
+        );
+      }
+
+      for (final food in foods) {
+        final values = {
+          'name': food.name,
+          'aliases': food.aliases.join('|'),
+          'kcal_100g': food.kcal100g,
+          'protein_100g': food.protein100g,
+          'fat_100g': food.fat100g,
+          'carb_100g': food.carb100g,
+          'fiber_100g': food.fiber100g,
+          'sugar_100g': food.sugar100g,
+          'sodium_mg_100g': food.sodiumMg100g,
+          'tags': food.tags.join('|'),
+          'source': food.source,
+          'source_ref': food.sourceRef,
+          'verified': food.verified ? 1 : 0,
+        };
+        final existing = await txn.query(
+          'foods',
+          columns: ['id'],
+          where: 'slug = ? AND owner_id IS NULL',
+          whereArgs: [food.slug],
+          limit: 1,
+        );
+        final int foodId;
+        if (existing.isNotEmpty) {
+          foodId = existing.first['id'] as int;
+          await txn.update('foods', values, where: 'id = ?', whereArgs: [foodId]);
+          await txn.delete('food_portions', where: 'food_id = ?', whereArgs: [foodId]);
+        } else {
+          foodId = await txn.insert('foods', {...values, 'slug': food.slug, 'owner_id': null});
+        }
+        for (final portion in food.portions) {
+          await txn.insert('food_portions', {
+            'food_id': foodId,
+            'label': portion.label,
+            'grams': portion.grams,
+          });
+        }
+      }
+
+      for (final activity in activities) {
+        await txn.rawInsert(
+          '''INSERT INTO activities (code, name, met) VALUES (?, ?, ?)
+             ON CONFLICT(code) DO UPDATE SET name = excluded.name, met = excluded.met''',
+          [activity.code, activity.name, activity.met],
+        );
+      }
+    });
   }
 
   // ---------- Persetujuan & profil ----------

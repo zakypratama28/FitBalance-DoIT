@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { buttonVariants } from "@/components/ui/button";
+import { isAdminEmail } from "@/lib/admin";
 import {
   grantConsentFormAction,
   revokeConsentFormAction,
@@ -54,6 +55,15 @@ export default async function ProfilPage() {
       </section>
 
       <div className="rounded-[22px] bg-card px-4 text-sm font-semibold">
+        {isAdminEmail(user.email) ? (
+          <Link
+            href="/admin"
+            className="flex min-h-[58px] items-center justify-between border-b border-border"
+          >
+            Dashboard admin
+            <span aria-hidden>→</span>
+          </Link>
+        ) : null}
         <Link
           href="/data?edit=1"
           className="flex min-h-[58px] items-center justify-between border-b border-border"

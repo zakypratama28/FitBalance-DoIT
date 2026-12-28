@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:seimbangku/controller.dart';
 import 'package:seimbangku/core/models.dart';
 import 'package:seimbangku/core/safety.dart';
 import 'package:seimbangku/data/database.dart';
 import 'package:seimbangku/services/auth.dart';
+import 'package:seimbangku/services/auth_api.dart';
+import 'package:seimbangku/services/catalog_sync.dart';
 import 'package:seimbangku/services/notifications.dart';
 import 'package:seimbangku/theme.dart';
 import 'package:seimbangku/ui/login_screen.dart';
@@ -12,16 +18,16 @@ import 'package:seimbangku/ui/onboarding_screen.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _MemorySession implements SessionStore {
-  int? userId;
+  StoredSession? value;
 
   @override
-  Future<int?> readUserId() async => userId;
+  Future<StoredSession?> read() async => value;
 
   @override
-  Future<void> writeUserId(int userId) async => this.userId = userId;
+  Future<void> write(StoredSession session) async => value = session;
 
   @override
-  Future<void> clear() async => userId = null;
+  Future<void> clear() async => value = null;
 }
 
 void main() {
@@ -31,25 +37,49 @@ void main() {
     sqfliteFfiInit();
   });
 
+  Finder findWidgetWithText(String label) => find.widgetWithText(FilledButton, label);
+
   Future<void> tapButton(WidgetTester tester, String label) async {
-    final finder = find.widgetWithText(FilledButton, label);
+    final finder = findWidgetWithText(label);
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
 
-  Future<AppController> makeController() async {
+  Future<AppController> makeController({
+    Future<http.Response> Function(http.Request request)? authHandler,
+  }) async {
     final db = await AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
+    final client = MockClient(authHandler ?? (_) async => http.Response('{}', 500));
     return AppController(
       db: db,
-      auth: AuthService(db, _MemorySession()),
+      auth: AuthService(
+        db: db,
+        api: AuthApi(baseUrl: 'https://api.test', client: client),
+        session: _MemorySession(),
+      ),
       notifications: NotificationService(),
+      catalogSync: CatalogSyncService(baseUrl: 'https://api.test', client: client),
     );
   }
 
-  testWidgets('akun lokal: validasi kata sandi lalu berhasil dibuat', (tester) async {
-    final controller = await makeController();
+  testWidgets('akun server: validasi daftar lalu berhasil dibuat lewat API', (tester) async {
+    final controller = await makeController(authHandler: (request) async {
+      if (request.url.path == '/api/auth/sign-up/email') {
+        return http.Response(
+          jsonEncode({
+            'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+          }),
+          200,
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'set-auth-token': 'token-abc',
+          },
+        );
+      }
+      return http.Response('{}', 404);
+    });
     addTearDown(controller.db.close);
 
     await tester.pumpWidget(
@@ -57,26 +87,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Buat akun lokal'), findsOneWidget);
+    expect(find.text('Masuk atau daftar'), findsOneWidget);
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextField).at(0), 'Sari');
-    await tester.enterText(find.byType(TextField).at(1), 'rahasia123');
-    await tester.enterText(find.byType(TextField).at(2), 'rahasia124');
-    await tapButton(tester, 'Buat akun');
-
-    expect(find.text('Ulangi kata sandi belum sama.'), findsOneWidget);
-    expect(await controller.db.getFirstAccount(), isNull);
-
+    await tester.enterText(find.byType(TextField).at(1), 'bukan-email');
     await tester.enterText(find.byType(TextField).at(2), 'rahasia123');
+    await tester.enterText(find.byType(TextField).at(3), 'rahasia124');
+    await tapButton(tester, 'Buat akun');
+    expect(find.text('Format email belum valid'), findsOneWidget);
+    expect(controller.account, isNull);
+
+    await tester.enterText(find.byType(TextField).at(1), 'sari@example.com');
+    await tapButton(tester, 'Buat akun');
+    expect(find.text('Ulangi kata sandi belum sama.'), findsOneWidget);
+    expect(controller.account, isNull);
+
+    await tester.enterText(find.byType(TextField).at(3), 'rahasia123');
     await tapButton(tester, 'Buat akun');
 
     expect(controller.account?.name, 'Sari');
-    expect(await controller.db.getFirstAccount(), isNotNull);
+    expect(controller.account?.email, 'sari@example.com');
+    expect((await controller.db.getAccountById(controller.account!.id))?.serverUserId, 'srv-1');
   });
 
   testWidgets('onboarding: fixture SCOFF berlabel dan persetujuan wajib', (tester) async {
     final controller = await makeController();
     addTearDown(controller.db.close);
-    await controller.register('Sari', 'rahasia123');
+    controller.account = const UserAccount(id: 1, name: 'Sari', email: 'sari@example.com', serverUserId: 'srv-1');
 
     await tester.pumpWidget(
       MaterialApp(theme: buildAppTheme(Brightness.light), home: OnboardingScreen(controller: controller)),

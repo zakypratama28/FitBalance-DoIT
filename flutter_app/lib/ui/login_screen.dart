@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controller.dart';
-import '../core/models.dart';
 import '../core/validation.dart';
 import '../theme.dart';
 import 'common.dart';
+
+enum _AuthMode { signIn, signUp }
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.controller});
@@ -17,34 +18,27 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  UserAccount? _account;
-  bool _loaded = false;
+  _AuthMode _mode = _AuthMode.signIn;
   bool _pending = false;
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _loadAccount();
-  }
-
-  Future<void> _loadAccount() async {
-    final account = await widget.controller.db.getFirstAccount();
-    if (!mounted) return;
-    setState(() {
-      _account = account;
-      _loaded = true;
-    });
-  }
-
-  @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
     super.dispose();
+  }
+
+  void _switchMode(_AuthMode mode) {
+    setState(() {
+      _mode = mode;
+      _error = null;
+    });
   }
 
   Future<void> _submit() async {
@@ -54,26 +48,32 @@ class _LoginScreenState extends State<LoginScreen> {
       _pending = true;
     });
 
+    final creating = _mode == _AuthMode.signUp;
     String? error;
-    if (_account == null) {
-      final nameError = validateDisplayName(_nameController.text);
-      final passwordError = validatePassword(_passwordController.text);
-      if (nameError != null) {
-        error = nameError;
-      } else if (passwordError != null) {
-        error = passwordError;
-      } else if (_passwordController.text != _confirmController.text) {
+    if (creating) {
+      error = validateDisplayName(_nameController.text) ??
+          validateEmail(_emailController.text) ??
+          validatePassword(_passwordController.text);
+      if (error == null && _passwordController.text != _confirmController.text) {
         error = 'Ulangi kata sandi belum sama.';
-      } else {
-        error = await widget.controller.register(_nameController.text, _passwordController.text);
       }
     } else {
-      if (_passwordController.text.isEmpty) {
+      error = validateEmail(_emailController.text);
+      if (error == null && _passwordController.text.isEmpty) {
         error = 'Kata sandi wajib diisi.';
-      } else {
-        error = await widget.controller.login(_passwordController.text);
       }
     }
+
+    error ??= creating
+        ? await widget.controller.register(
+            name: _nameController.text,
+            email: _emailController.text,
+            password: _passwordController.text,
+          )
+        : await widget.controller.login(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
 
     if (!mounted) return;
     setState(() {
@@ -85,7 +85,37 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final creating = _account == null;
+    final texts = context.texts;
+    final creating = _mode == _AuthMode.signUp;
+
+    Widget modeButton(_AuthMode mode, String label) {
+      final selected = _mode == mode;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: Material(
+            color: selected ? colors.card : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: () => _switchMode(mode),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                height: 44,
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: texts.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? colors.foreground : colors.mutedForeground,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -94,110 +124,120 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 430),
-              child: !_loaded
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 80),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HeroCard(
+                    child: Row(
                       children: [
-                        HeroCard(
-                          child: Row(
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: colors.heroTrack,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Icon(Icons.rice_bowl_rounded, color: colors.accent, size: 36),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: BoxDecoration(
-                                  color: colors.heroTrack,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Icon(Icons.rice_bowl_rounded, color: colors.accent, size: 36),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('SeimbangKu',
-                                        style: context.texts.titleLarge?.copyWith(color: Colors.white)),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Catat makan dan gerak, tanpa menghakimi.',
-                                      style: context.texts.bodySmall?.copyWith(color: colors.heroMuted, fontSize: 13),
-                                    ),
-                                  ],
-                                ),
+                              Text('SeimbangKu',
+                                  style: texts.titleLarge?.copyWith(color: Colors.white)),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Catat makan dan gerak, tanpa menghakimi.',
+                                style: texts.bodySmall?.copyWith(color: colors.heroMuted, fontSize: 13),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        Text(
-                          creating ? 'Buat akun lokal' : 'Halo lagi, ${_account!.name}',
-                          style: context.texts.headlineMedium,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          creating
-                              ? 'Akun dan datamu tersimpan hanya di HP ini. Tidak perlu internet dan tidak ada pemulihan kata sandi.'
-                              : 'Masuk untuk membuka catatanmu di HP ini.',
-                          style: context.texts.bodyMedium?.copyWith(color: colors.mutedForeground),
-                        ),
-                        const SizedBox(height: 22),
-                        if (creating) ...[
-                          FieldLabel(
-                            label: 'Nama',
-                            child: TextField(
-                              controller: _nameController,
-                              textInputAction: TextInputAction.next,
-                              maxLength: 80,
-                              decoration: const InputDecoration(counterText: ''),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
-                        FieldLabel(
-                          label: 'Kata sandi',
-                          child: TextField(
-                            controller: _passwordController,
-                            obscureText: true,
-                            textInputAction: creating ? TextInputAction.next : TextInputAction.done,
-                            onSubmitted: creating ? null : (_) => _submit(),
-                            decoration: const InputDecoration(hintText: 'Minimal 8 karakter'),
-                          ),
-                        ),
-                        if (creating) ...[
-                          const SizedBox(height: 14),
-                          FieldLabel(
-                            label: 'Ulangi kata sandi',
-                            child: TextField(
-                              controller: _confirmController,
-                              obscureText: true,
-                              textInputAction: TextInputAction.done,
-                              onSubmitted: (_) => _submit(),
-                            ),
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 14),
-                          ErrorBox(message: _error!),
-                        ],
-                        const SizedBox(height: 22),
-                        FilledButton(
-                          onPressed: _pending ? null : _submit,
-                          child: Text(_pending ? 'Memproses...' : creating ? 'Buat akun' : 'Masuk'),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          creating
-                              ? 'Data akan hilang kalau aplikasi dihapus atau HP diganti. Tidak ada cadangan ke server.'
-                              : 'Lupa kata sandi tidak bisa dipulihkan. Hapus data aplikasi untuk mulai dari awal.',
-                          textAlign: TextAlign.center,
-                          style: context.texts.bodySmall?.copyWith(color: colors.mutedForeground),
-                        ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text('Masuk atau daftar', style: texts.headlineMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Akun tersimpan di server SeimbangKu. Data kesehatanmu tetap di HP ini dan bisa dibuka offline setelah masuk.',
+                    style: texts.bodyMedium?.copyWith(color: colors.mutedForeground),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(color: colors.muted, borderRadius: BorderRadius.circular(18)),
+                    child: Row(
+                      children: [
+                        modeButton(_AuthMode.signIn, 'Masuk'),
+                        modeButton(_AuthMode.signUp, 'Daftar'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  if (creating) ...[
+                    FieldLabel(
+                      label: 'Nama',
+                      child: TextField(
+                        controller: _nameController,
+                        textInputAction: TextInputAction.next,
+                        maxLength: 80,
+                        decoration: const InputDecoration(counterText: ''),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  FieldLabel(
+                    label: 'Email',
+                    child: TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      decoration: const InputDecoration(hintText: 'nama@email.com'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FieldLabel(
+                    label: 'Kata sandi',
+                    child: TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      textInputAction: creating ? TextInputAction.next : TextInputAction.done,
+                      onSubmitted: creating ? null : (_) => _submit(),
+                      decoration: const InputDecoration(hintText: 'Minimal 8 karakter'),
+                    ),
+                  ),
+                  if (creating) ...[
+                    const SizedBox(height: 14),
+                    FieldLabel(
+                      label: 'Ulangi kata sandi',
+                      child: TextField(
+                        controller: _confirmController,
+                        obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                      ),
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 14),
+                    ErrorBox(message: _error!),
+                  ],
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: _pending ? null : _submit,
+                    child: Text(_pending ? 'Memproses...' : creating ? 'Buat akun' : 'Masuk'),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Butuh internet untuk masuk atau daftar. Setelah itu aplikasi bisa dibuka offline dengan sesi tersimpan. Data kesehatan tidak dikirim ke server dan akan hilang kalau aplikasi dihapus.',
+                    textAlign: TextAlign.center,
+                    style: texts.bodySmall?.copyWith(color: colors.mutedForeground),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "flutter_app/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",

@@ -141,5 +141,11 @@ void main() {
     expect(validatePassword('1234567'), isNotNull);
     expect(validatePassword('12345678'), isNull);
     expect(validatePassword('a' * 129), isNotNull);
+
+    expect(validateEmail(''), isNotNull);
+    expect(validateEmail('bukan-email'), isNotNull);
+    expect(validateEmail('sari@example.com'), isNull);
+    expect(validateEmail(' sari@example.com '), isNull);
+    expect(validateEmail('a@b'), isNotNull);
   });
 }

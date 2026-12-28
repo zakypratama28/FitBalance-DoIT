@@ -106,8 +106,11 @@ void main() {
     await db.close();
   });
 
-  Future<UserAccount> newUser(String name) =>
-      db.insertAccount(name: name, passwordHash: 'hash', salt: 'salt', iterations: 1);
+  Future<UserAccount> newUser(String name) => db.getOrCreateLocalUser(
+        serverUserId: 'server-$name',
+        name: name,
+        email: '${name.toLowerCase()}@example.test',
+      );
 
   Future<UserAccount> onboarded(String name, {double weightKg = 70}) async {
     final user = await newUser(name);

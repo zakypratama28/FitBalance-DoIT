@@ -115,14 +115,51 @@ class _ProfilScreenState extends State<ProfilScreen> {
 
   Future<void> _deleteAccount() async {
     if (_busy) return;
-    final ok = await _confirm(
-      'Hapus akun dan semua data?',
-      'Semua catatan di HP ini akan dihapus dan tidak bisa dikembalikan. Tidak ada cadangan atau ekspor.',
-      'Hapus',
+    final colors = context.colors;
+    final texts = context.texts;
+    final passwordController = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: colors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text('Hapus akun dan semua data?', style: texts.titleLarge?.copyWith(fontSize: 19)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Akun di server dan semua catatan di HP ini akan dihapus dan tidak bisa dikembalikan. Tidak ada cadangan atau ekspor. Masukkan kata sandimu untuk melanjutkan.',
+              style: texts.bodyMedium,
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(hintText: 'Kata sandi'),
+              onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(passwordController.text),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
     );
-    if (!ok || !mounted) return;
+    passwordController.dispose();
+    if (password == null || !mounted) return;
+
     setState(() => _busy = true);
-    await AppScope.of(context).controller.deleteAccount();
+    final error = await AppScope.of(context).controller.deleteAccount(password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) showAppSnack(context, error);
   }
 
   @override

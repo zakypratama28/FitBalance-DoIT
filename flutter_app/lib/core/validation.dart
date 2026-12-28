@@ -82,6 +82,15 @@ String? validateDisplayName(String name) {
   return null;
 }
 
+final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+String? validateEmail(String email) {
+  final trimmed = email.trim();
+  if (trimmed.isEmpty) return 'Email wajib diisi';
+  if (trimmed.length > 254 || !_emailPattern.hasMatch(trimmed)) return 'Format email belum valid';
+  return null;
+}
+
 String? validatePassword(String password) {
   if (password.length < 8) return 'Kata sandi minimal 8 karakter';
   if (password.length > 128) return 'Kata sandi maksimal 128 karakter';

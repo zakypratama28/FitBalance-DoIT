@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Tanpa izin INTERNET: aplikasi berjalan offline penuh. -->
+    <!-- Internet hanya untuk login akun dan sinkronisasi katalog publik.
+         Data kesehatan tetap disimpan lokal di HP. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="SeimbangKu"

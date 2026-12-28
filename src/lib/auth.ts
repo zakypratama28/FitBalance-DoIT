@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { bearer } from "better-auth/plugins";
 import { getDb } from "@/db";
 import * as schema from "@/db/schema";
 
@@ -34,6 +35,8 @@ function createAuth() {
       enabled: true,
       requireEmailVerification: false,
     },
+    // Aplikasi Android memakai header Authorization: Bearer <token>.
+    plugins: [bearer()],
     user: {
       deleteUser: {
         enabled: true,

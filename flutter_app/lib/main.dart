@@ -4,6 +4,7 @@ import 'controller.dart';
 import 'data/database.dart';
 import 'data/seed.dart';
 import 'services/auth.dart';
+import 'services/auth_api.dart';
 import 'services/notifications.dart';
 import 'theme.dart';
 import 'ui/home_shell.dart';
@@ -59,7 +60,7 @@ class _BootstrapAppState extends State<BootstrapApp> {
       final db = await AppDatabase.open(seed: seed);
       final controller = AppController(
         db: db,
-        auth: AuthService(db, const SecureSessionStore()),
+        auth: AuthService(db: db, api: AuthApi(), session: const SecureSessionStore()),
         notifications: NotificationService(),
       );
       await controller.bootstrap();

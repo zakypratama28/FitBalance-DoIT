@@ -1,28 +1,39 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:seimbangku/data/database.dart';
 import 'package:seimbangku/services/auth.dart';
+import 'package:seimbangku/services/auth_api.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class MemorySessionStore implements SessionStore {
-  int? userId;
+  StoredSession? value;
   int writes = 0;
   int clears = 0;
 
   @override
-  Future<int?> readUserId() async => userId;
+  Future<StoredSession?> read() async => value;
 
   @override
-  Future<void> writeUserId(int userId) async {
-    this.userId = userId;
+  Future<void> write(StoredSession session) async {
+    value = session;
     writes++;
   }
 
   @override
   Future<void> clear() async {
-    userId = null;
+    value = null;
     clears++;
   }
 }
+
+http.Response jsonResponse(Object body, {int status = 200, Map<String, String> headers = const {}}) =>
+    http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json; charset=utf-8', ...headers});
+
+AuthApi apiWith(Future<http.Response> Function(http.Request request) handler) =>
+    AuthApi(baseUrl: 'https://api.test', client: MockClient(handler));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,91 +42,261 @@ void main() {
     sqfliteFfiInit();
   });
 
-  group('hash kata sandi', () {
-    test('PBKDF2 deterministik dan beda salt beda hasil', () {
-      final salt1 = generateSalt();
-      final salt2 = generateSalt();
-      expect(salt1, isNot(salt2));
-      final hashA = hashPassword('rahasia123', salt1, 1000);
-      final hashB = hashPassword('rahasia123', salt2, 1000);
-      expect(hashA, isNot(hashB));
-      expect(hashA, isNot(contains('rahasia123')));
-      expect(hashPassword('rahasia123', salt1, 1000), hashA);
-      expect(
-        verifyPassword(password: 'rahasia123', expectedHash: hashA, saltBase64: salt1, iterations: 1000),
-        isTrue,
+  group('AuthApi', () {
+    test('daftar: memanggil endpoint benar, membaca token dan user', () async {
+      late http.Request captured;
+      final api = apiWith((request) async {
+        captured = request;
+        return jsonResponse(
+          {
+            'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+          },
+          headers: {'set-auth-token': 'token-abc'},
+        );
+      });
+      final result = await api.signUp(name: 'Sari', email: 'sari@example.com', password: 'rahasia123');
+      expect(result.token, 'token-abc');
+      expect(result.user.id, 'srv-1');
+      expect(result.user.email, 'sari@example.com');
+      expect(captured.method, 'POST');
+      expect(captured.url.toString(), 'https://api.test/api/auth/sign-up/email');
+      expect(jsonDecode(captured.body), {
+        'name': 'Sari',
+        'email': 'sari@example.com',
+        'password': 'rahasia123',
+      });
+    });
+
+    test('daftar: email sudah terdaftar dan validasi gagal', () async {
+      final exists = apiWith((_) async => http.Response('{"message":"User already exists"}', 422));
+      await expectLater(
+        exists.signUp(name: 'Sari', email: 'sari@example.com', password: 'rahasia123'),
+        throwsA(isA<AuthApiException>().having((e) => e.message, 'message', contains('sudah terdaftar'))),
       );
-      expect(
-        verifyPassword(password: 'salah12345', expectedHash: hashA, saltBase64: salt1, iterations: 1000),
-        isFalse,
+      final invalid = apiWith((_) async => http.Response('{"message":"Invalid"}', 400));
+      await expectLater(
+        invalid.signUp(name: 'Sari', email: 'sari@example.com', password: 'rahasia123'),
+        throwsA(isA<AuthApiException>()),
       );
     });
 
-    test('perbandingan konstan-waktu', () {
-      expect(constantTimeEquals('abc', 'abc'), isTrue);
-      expect(constantTimeEquals('abc', 'abd'), isFalse);
-      expect(constantTimeEquals('abc', 'ab'), isFalse);
+    test('masuk: sukses membaca set-auth-token, salah sandi 401, rate limit 429', () async {
+      final api = apiWith((request) async => jsonResponse(
+            {
+              'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+            },
+            headers: {'set-auth-token': 'token-login'},
+          ));
+      final ok = await api.signIn(email: 'sari@example.com', password: 'rahasia123');
+      expect(ok.token, 'token-login');
+
+      final wrong = apiWith((_) async => http.Response('{"message":"Invalid"}', 401));
+      await expectLater(
+        wrong.signIn(email: 'sari@example.com', password: 'salah12345'),
+        throwsA(isA<AuthApiException>()
+            .having((e) => e.message, 'message', 'Email atau kata sandi belum cocok.')
+            .having((e) => e.statusCode, 'statusCode', 401)),
+      );
+
+      final limited = apiWith((_) async => http.Response('{}', 429));
+      await expectLater(
+        limited.signIn(email: 'sari@example.com', password: 'rahasia123'),
+        throwsA(isA<AuthApiException>().having((e) => e.message, 'message', contains('Terlalu banyak'))),
+      );
+    });
+
+    test('gangguan jaringan dipetakan ke pesan ramah', () async {
+      final api = apiWith((_) async => throw http.ClientException('connection refused'));
+      await expectLater(
+        api.signIn(email: 'sari@example.com', password: 'rahasia123'),
+        throwsA(isA<AuthApiException>()
+            .having((e) => e.isNetwork, 'isNetwork', isTrue)
+            .having((e) => e.message, 'message', contains('Tidak bisa terhubung'))),
+      );
+    });
+
+    test('get-session memakai Authorization Bearer dan menangani sesi kosong', () async {
+      late http.Request captured;
+      final api = apiWith((request) async {
+        captured = request;
+        return jsonResponse({
+          'user': {'id': 'srv-1', 'name': 'Sari Baru', 'email': 'sari@example.com'},
+        });
+      });
+      final user = await api.getSession('token-abc');
+      expect(user!.name, 'Sari Baru');
+      expect(captured.headers['authorization'], 'Bearer token-abc');
+      expect(captured.url.path, '/api/auth/get-session');
+
+      final empty = apiWith((_) async => http.Response('null', 200));
+      expect(await empty.getSession('token-abc'), isNull);
+      final expired = apiWith((_) async => http.Response('{}', 401));
+      expect(await expired.getSession('token-abc'), isNull);
+    });
+
+    test('sign-out dan hapus akun mengirim bearer; salah sandi 400', () async {
+      late http.Request captured;
+      final api = apiWith((request) async {
+        captured = request;
+        return jsonResponse({'success': true});
+      });
+      await api.signOut('token-abc');
+      expect(captured.method, 'POST');
+      expect(captured.url.path, '/api/auth/sign-out');
+      expect(captured.headers['authorization'], 'Bearer token-abc');
+
+      await api.deleteAccount('token-abc', 'rahasia123');
+      expect(captured.method, 'DELETE');
+      expect(captured.url.path, '/api/account');
+      expect(captured.headers['authorization'], 'Bearer token-abc');
+      expect(jsonDecode(captured.body), {'password': 'rahasia123'});
+
+      final wrong = apiWith((_) async => http.Response('{"error":"delete_failed"}', 400));
+      await expectLater(
+        wrong.deleteAccount('token-abc', 'salah12345'),
+        throwsA(isA<AuthApiException>().having((e) => e.message, 'message', 'Kata sandi belum cocok.')),
+      );
     });
   });
 
   group('AuthService', () {
     late AppDatabase db;
-    late MemorySessionStore session;
-    late AuthService auth;
+    late MemorySessionStore sessionStore;
 
     setUp(() async {
       db = await AppDatabase.open(path: inMemoryDatabasePath, factory: databaseFactoryFfiNoIsolate);
-      session = MemorySessionStore();
-      auth = AuthService(db, session);
+      sessionStore = MemorySessionStore();
     });
 
     tearDown(() async {
       await db.close();
     });
 
-    test('daftar, masuk, keluar, dan hapus akun lokal', () async {
-      expect(await auth.hasAccount(), isFalse);
-      await expectLater(auth.register('', 'rahasia123'), throwsArgumentError);
-      await expectLater(auth.register('Sari', 'pendek'), throwsArgumentError);
+    AuthService serviceWith(Future<http.Response> Function(http.Request) handler) =>
+        AuthService(db: db, api: apiWith(handler), session: sessionStore);
 
-      final account = await auth.register('Sari', 'rahasia123');
-      expect(account.name, 'Sari');
-      expect(session.userId, account.id);
-      expect(await auth.hasAccount(), isTrue);
-
-      final secret = await db.getAccountSecret(account.id);
-      expect(secret!['password_hash'], isNot('rahasia123'));
-      expect((secret['password_hash'] as String).length, greaterThan(20));
-      expect(secret['password_iterations'], kPasswordIterations);
-
-      expect(await auth.currentAccount(), isNotNull);
-      expect(await auth.currentAccount(), isNotNull);
-      expect((await auth.currentAccount())!.name, 'Sari');
-
-      await expectLater(auth.register('Budi', 'rahasia456'), throwsStateError);
-
-      await auth.logout();
-      expect(session.userId, isNull);
-      expect(await auth.currentAccount(), isNull);
-
-      expect(await auth.login('salah12345'), isNull);
-      expect(session.userId, isNull);
-
-      final loggedIn = await auth.login('rahasia123');
-      expect(loggedIn?.id, account.id);
-      expect(session.userId, account.id);
-
-      await auth.deleteAccount(account);
-      expect(session.userId, isNull);
-      expect(await db.getFirstAccount(), isNull);
-      expect(await auth.hasAccount(), isFalse);
+    test('daftar membuat wadah data lokal dan menyimpan sesi', () async {
+      final service = serviceWith((request) async {
+        if (request.url.path == '/api/auth/sign-up/email') {
+          return jsonResponse(
+            {
+              'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+            },
+            headers: {'set-auth-token': 'token-1'},
+          );
+        }
+        return http.Response('{}', 404);
+      });
+      final stored = await service.register(name: 'Sari', email: 'sari@example.com', password: 'rahasia123');
+      expect(stored.token, 'token-1');
+      expect(stored.localUserId, greaterThan(0));
+      expect(sessionStore.value?.token, 'token-1');
+      final account = await db.getAccountById(stored.localUserId);
+      expect(account?.name, 'Sari');
+      expect(account?.email, 'sari@example.com');
+      expect(account?.serverUserId, 'srv-1');
     });
 
-    test('akun dihapus saat sesi menyimpan id yang sudah tidak ada', () async {
-      final account = await auth.register('Sari', 'rahasia123');
-      await db.deleteAccount(account.id);
-      expect(await auth.currentAccount(), isNull);
-      expect(session.userId, isNull);
+    test('login memakai ulang wadah lokal untuk akun server sama, akun lain dapat wadah baru', () async {
+      final service = serviceWith((request) async {
+        final email = (jsonDecode(request.body) as Map)['email'];
+        if (email == 'sari@example.com') {
+          return jsonResponse(
+            {
+              'user': {'id': 'srv-1', 'name': 'Sari', 'email': 'sari@example.com'},
+            },
+            headers: {'set-auth-token': 'token-sari'},
+          );
+        }
+        return jsonResponse(
+          {
+            'user': {'id': 'srv-2', 'name': 'Budi', 'email': 'budi@example.com'},
+          },
+          headers: {'set-auth-token': 'token-budi'},
+        );
+      });
+
+      final first = await service.login(email: 'sari@example.com', password: 'rahasia123');
+      final again = await service.login(email: 'sari@example.com', password: 'rahasia123');
+      expect(again.localUserId, first.localUserId);
+      final other = await service.login(email: 'budi@example.com', password: 'rahasia123');
+      expect(other.localUserId, isNot(first.localUserId));
+      expect(sessionStore.value?.email, 'budi@example.com');
+    });
+
+    test('refresh: 401 menghapus sesi, offline mempertahankan sesi cache', () async {
+      var mode = 'ok';
+      final service = serviceWith((_) async {
+        if (mode == 'ok') {
+          return jsonResponse({
+            'user': {'id': 'srv-1', 'name': 'Sari Diperbarui', 'email': 'sari@example.com'},
+          });
+        }
+        if (mode == 'expired') return http.Response('{}', 401);
+        throw http.ClientException('offline');
+      });
+
+      const current = StoredSession(
+        token: 'token-1',
+        serverUserId: 'srv-1',
+        name: 'Sari',
+        email: 'sari@example.com',
+        localUserId: 1,
+      );
+      await db.getOrCreateLocalUser(serverUserId: 'srv-1', name: 'Sari', email: 'sari@example.com');
+      final refreshed = await service.refresh(current);
+      expect(refreshed?.name, 'Sari Diperbarui');
+      expect((await db.getAccountById(refreshed!.localUserId))?.name, 'Sari Diperbarui');
+
+      mode = 'offline';
+      final cached = await service.refresh(refreshed);
+      expect(cached?.token, 'token-1');
+
+      mode = 'expired';
+      await sessionStore.write(refreshed);
+      final expired = await service.refresh(refreshed);
+      expect(expired, isNull);
+      expect(sessionStore.value, isNull);
+    });
+
+    test('logout menghapus sesi walau server tidak bisa dihubungi', () async {
+      final offline = serviceWith((_) async => throw http.ClientException('offline'));
+      await sessionStore.write(const StoredSession(
+        token: 'token-1',
+        serverUserId: 'srv-1',
+        name: 'Sari',
+        email: 'sari@example.com',
+        localUserId: 1,
+      ));
+      await offline.logout(sessionStore.value!);
+      expect(sessionStore.value, isNull);
+    });
+
+    test('hapus akun: gagal sandi tidak menghapus data; sukses menghapus akun lokal dan sesi', () async {
+      var allow = false;
+      final service = serviceWith((request) async {
+        if (!allow) return http.Response('{"error":"delete_failed"}', 400);
+        return jsonResponse({'success': true});
+      });
+      final account = await db.getOrCreateLocalUser(serverUserId: 'srv-1', name: 'Sari', email: 'sari@example.com');
+      await db.saveReminders(account.id, const []);
+      const current = StoredSession(
+        token: 'token-1',
+        serverUserId: 'srv-1',
+        name: 'Sari',
+        email: 'sari@example.com',
+        localUserId: 1,
+      );
+      await sessionStore.write(current);
+
+      await expectLater(service.deleteAccount(current, 'salah12345'), throwsA(isA<AuthApiException>()));
+      expect(await db.getAccountById(account.id), isNotNull);
+      expect(sessionStore.value, isNotNull);
+
+      allow = true;
+      await service.deleteAccount(current, 'rahasia123');
+      expect(await db.getAccountById(account.id), isNull);
+      expect(sessionStore.value, isNull);
     });
   });
 }

@@ -136,10 +136,56 @@ class Totals {
 }
 
 class UserAccount {
-  const UserAccount({required this.id, required this.name});
+  const UserAccount({required this.id, required this.name, this.email, this.serverUserId});
 
   final int id;
   final String name;
+  final String? email;
+  final String? serverUserId;
+}
+
+class CatalogFood {
+  const CatalogFood({
+    required this.slug,
+    required this.name,
+    required this.aliases,
+    required this.kcal100g,
+    required this.protein100g,
+    required this.fat100g,
+    required this.carb100g,
+    this.fiber100g,
+    this.sugar100g,
+    this.sodiumMg100g,
+    required this.tags,
+    required this.source,
+    required this.sourceRef,
+    required this.verified,
+    required this.portions,
+  });
+
+  final String slug;
+  final String name;
+  final List<String> aliases;
+  final double kcal100g;
+  final double protein100g;
+  final double fat100g;
+  final double carb100g;
+  final double? fiber100g;
+  final double? sugar100g;
+  final double? sodiumMg100g;
+  final List<String> tags;
+  final String source;
+  final String sourceRef;
+  final bool verified;
+  final List<FoodPortion> portions;
+}
+
+class CatalogActivity {
+  const CatalogActivity({required this.code, required this.name, required this.met});
+
+  final String code;
+  final String name;
+  final double met;
 }
 
 class FoodPortion {

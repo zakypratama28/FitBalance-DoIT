@@ -1,142 +1,174 @@
 import 'dart:convert';
-import 'dart:math';
-import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import '../core/models.dart';
-import '../core/validation.dart';
 import '../data/database.dart';
+import 'auth_api.dart';
 
-const int kPasswordIterations = 100000;
-const String _sessionKey = 'seimbangku_session_user';
+class StoredSession {
+  const StoredSession({
+    required this.token,
+    required this.serverUserId,
+    required this.name,
+    required this.email,
+    required this.localUserId,
+  });
+
+  final String token;
+  final String serverUserId;
+  final String name;
+  final String email;
+  final int localUserId;
+
+  StoredSession copyWith({String? name, String? email, int? localUserId}) => StoredSession(
+        token: token,
+        serverUserId: serverUserId,
+        name: name ?? this.name,
+        email: email ?? this.email,
+        localUserId: localUserId ?? this.localUserId,
+      );
+
+  Map<String, Object?> toJson() => {
+        'token': token,
+        'serverUserId': serverUserId,
+        'name': name,
+        'email': email,
+        'localUserId': localUserId,
+      };
+
+  static StoredSession? fromJson(String raw) {
+    try {
+      final data = jsonDecode(raw);
+      if (data is! Map<String, dynamic>) return null;
+      final token = data['token'];
+      final serverUserId = data['serverUserId'];
+      final name = data['name'];
+      final email = data['email'];
+      final localUserId = data['localUserId'];
+      if (token is! String ||
+          serverUserId is! String ||
+          name is! String ||
+          email is! String ||
+          localUserId is! int) {
+        return null;
+      }
+      return StoredSession(
+        token: token,
+        serverUserId: serverUserId,
+        name: name,
+        email: email,
+        localUserId: localUserId,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
 
 abstract class SessionStore {
-  Future<int?> readUserId();
-  Future<void> writeUserId(int userId);
+  Future<StoredSession?> read();
+  Future<void> write(StoredSession session);
   Future<void> clear();
 }
 
 class SecureSessionStore implements SessionStore {
   const SecureSessionStore([this._storage = const FlutterSecureStorage()]);
 
+  static const _key = 'seimbangku_session_v2';
   final FlutterSecureStorage _storage;
 
   @override
-  Future<int?> readUserId() async {
-    final raw = await _storage.read(key: _sessionKey);
-    return raw == null ? null : int.tryParse(raw);
+  Future<StoredSession?> read() async {
+    final raw = await _storage.read(key: _key);
+    return raw == null ? null : StoredSession.fromJson(raw);
   }
 
   @override
-  Future<void> writeUserId(int userId) => _storage.write(key: _sessionKey, value: userId.toString());
+  Future<void> write(StoredSession session) => _storage.write(key: _key, value: jsonEncode(session.toJson()));
 
   @override
-  Future<void> clear() => _storage.delete(key: _sessionKey);
-}
-
-String generateSalt() {
-  final random = Random.secure();
-  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-  return base64Encode(bytes);
-}
-
-/// PBKDF2-HMAC-SHA256, satu blok (32 byte) sudah cukup untuk hash kata sandi.
-String hashPassword(String password, String saltBase64, int iterations) {
-  final hmac = Hmac(sha256, utf8.encode(password));
-  final salt = base64Decode(saltBase64);
-  var block = hmac.convert([...salt, 0, 0, 0, 1]).bytes;
-  final result = Uint8List.fromList(block);
-  for (var i = 1; i < iterations; i++) {
-    block = hmac.convert(block).bytes;
-    for (var j = 0; j < result.length; j++) {
-      result[j] ^= block[j];
-    }
-  }
-  return base64Encode(result);
-}
-
-bool constantTimeEquals(String a, String b) {
-  final left = utf8.encode(a);
-  final right = utf8.encode(b);
-  var diff = left.length ^ right.length;
-  final length = min(left.length, right.length);
-  for (var i = 0; i < length; i++) {
-    diff |= left[i] ^ right[i];
-  }
-  return diff == 0;
-}
-
-bool verifyPassword({
-  required String password,
-  required String expectedHash,
-  required String saltBase64,
-  required int iterations,
-}) {
-  final actual = hashPassword(password, saltBase64, iterations);
-  return constantTimeEquals(actual, expectedHash);
+  Future<void> clear() => _storage.delete(key: _key);
 }
 
 class AuthService {
-  AuthService(this.db, this.session);
+  AuthService({required this.db, required this.api, required this.session});
 
   final AppDatabase db;
+  final AuthApi api;
   final SessionStore session;
 
-  Future<bool> hasAccount() async => (await db.getFirstAccount()) != null;
+  Future<StoredSession?> currentSession() => session.read();
 
-  Future<UserAccount?> currentAccount() async {
-    final userId = await session.readUserId();
-    if (userId == null) return null;
-    final account = await db.getAccountById(userId);
-    if (account == null) await session.clear();
-    return account;
+  Future<StoredSession> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final result = await api.signUp(name: name, email: email, password: password);
+    return _persist(result);
   }
 
-  Future<UserAccount> register(String name, String password) async {
-    final nameError = validateDisplayName(name);
-    if (nameError != null) throw ArgumentError(nameError);
-    final passwordError = validatePassword(password);
-    if (passwordError != null) throw ArgumentError(passwordError);
-    if (await hasAccount()) throw StateError('Akun lokal sudah ada di perangkat ini');
-
-    final salt = generateSalt();
-    final account = await db.insertAccount(
-      name: name.trim(),
-      passwordHash: hashPassword(password, salt, kPasswordIterations),
-      salt: salt,
-      iterations: kPasswordIterations,
-    );
-    await session.writeUserId(account.id);
-    return account;
+  Future<StoredSession> login({required String email, required String password}) async {
+    final result = await api.signIn(email: email, password: password);
+    return _persist(result);
   }
 
-  Future<UserAccount?> login(String password) async {
-    final account = await db.getFirstAccount();
-    if (account == null) return null;
-    final secret = await db.getAccountSecret(account.id);
-    if (secret == null) return null;
-
-    final ok = verifyPassword(
-      password: password,
-      expectedHash: secret['password_hash'] as String,
-      saltBase64: secret['salt'] as String,
-      iterations: secret['password_iterations'] as int,
+  Future<StoredSession> _persist(ServerAuthResult result) async {
+    final localUser = await db.getOrCreateLocalUser(
+      serverUserId: result.user.id,
+      name: result.user.name,
+      email: result.user.email,
     );
-    if (!ok) {
-      // Perlambat percobaan berulang pada perangkat yang sama.
-      await Future<void>.delayed(const Duration(milliseconds: 350));
-      return null;
+    final stored = StoredSession(
+      token: result.token,
+      serverUserId: result.user.id,
+      name: result.user.name,
+      email: result.user.email,
+      localUserId: localUser.id,
+    );
+    await session.write(stored);
+    return stored;
+  }
+
+  /// Verifikasi sesi ke server. Saat offline/gagal jaringan, sesi cache dipertahankan.
+  Future<StoredSession?> refresh(StoredSession current) async {
+    try {
+      final user = await api.getSession(current.token);
+      if (user == null) {
+        await session.clear();
+        return null;
+      }
+      final localUser = await db.getOrCreateLocalUser(
+        serverUserId: user.id,
+        name: user.name,
+        email: user.email,
+      );
+      final updated = current.copyWith(name: user.name, email: user.email, localUserId: localUser.id);
+      await session.write(updated);
+      return updated;
+    } on AuthApiException catch (error) {
+      if (error.statusCode == 401) {
+        await session.clear();
+        return null;
+      }
+      return current;
+    } catch (_) {
+      return current;
     }
-    await session.writeUserId(account.id);
-    return account;
   }
 
-  Future<void> logout() => session.clear();
+  Future<void> logout(StoredSession current) async {
+    try {
+      await api.signOut(current.token);
+    } catch (_) {
+      // Logout lokal tetap jalan walau server tidak bisa dihubungi.
+    }
+    await session.clear();
+  }
 
-  Future<void> deleteAccount(UserAccount account) async {
-    await db.deleteAccount(account.id);
+  Future<void> deleteAccount(StoredSession current, String password) async {
+    await api.deleteAccount(current.token, password);
+    await db.deleteAccount(current.localUserId);
     await session.clear();
   }
 }
